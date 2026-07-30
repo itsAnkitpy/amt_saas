@@ -15,6 +15,7 @@ export type { StorageProvider } from './types';
 export {
     IMAGE_CONFIG,
     isAllowedMimeType,
+    detectImageType,
     generateFileName,
     buildAssetImagePath
 } from './types';

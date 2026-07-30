@@ -13,6 +13,7 @@ import {
     getStorage,
     IMAGE_CONFIG,
     isAllowedMimeType,
+    detectImageType,
     generateFileName,
     buildAssetImagePath
 } from '@/lib/storage';
@@ -162,6 +163,17 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         // Convert file to buffer
         const buffer = Buffer.from(await file.arrayBuffer());
 
+        // The check above trusts file.type, which the uploader controls. Confirm
+        // against the actual bytes before handing them to sharp, and use what the
+        // bytes say as the stored mime type.
+        const detectedType = detectImageType(buffer);
+        if (!detectedType) {
+            return NextResponse.json(
+                { error: 'Invalid file type. Allowed: JPEG, PNG, WebP, GIF' },
+                { status: 400 }
+            );
+        }
+
         // Generate filenames
         const originalName = generateFileName(file.name, 'original-');
         const thumbName = generateFileName(file.name, 'thumb-').replace(/\.[^.]+$/, '.jpg');
@@ -189,7 +201,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
                 fileName: file.name,
                 filePath: originalPath,
                 thumbPath: thumbPath,
-                mimeType: file.type,
+                mimeType: detectedType,
                 size: file.size,
                 isPrimary,
                 sortOrder: asset._count.images,
