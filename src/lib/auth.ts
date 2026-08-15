@@ -1,5 +1,6 @@
-import { currentUser } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { db } from "@/lib/db";
 import type { User, Tenant } from "@/generated/prisma";
 
@@ -10,37 +11,59 @@ export type TenantApiAccessResult =
 /**
  * Gets the current authenticated user from our database.
  * Returns null if not authenticated or user not found in DB.
+ *
+ * auth() reads the session and gives the Clerk user id without a network call.
+ * currentUser() would fetch the whole Clerk profile, which this does not need.
+ *
+ * cache() deduplicates the query WITHIN A SINGLE REQUEST only. The layout and
+ * the page both guard, so an uncached version runs it twice per page view.
+ * Never replace this with unstable_cache: that persists across requests and
+ * would serve one tenant's user row to another.
  */
-export async function getCurrentUser(): Promise<User | null> {
-    const clerkUser = await currentUser();
+export const getCurrentUser = cache(async (): Promise<User | null> => {
+    const { userId } = await auth();
 
-    if (!clerkUser) {
+    if (!userId) {
         return null;
     }
 
     return db.user.findUnique({
-        where: { id: clerkUser.id },
+        where: { id: userId },
     });
-}
+});
 
 /**
  * Gets the current user with their tenant included.
  * Returns null if not authenticated.
+ *
+ * Per-request cache only — see the warning on getCurrentUser.
  */
-export async function getCurrentUserWithTenant(): Promise<
+export const getCurrentUserWithTenant = cache(async (): Promise<
     (User & { tenant: Tenant | null }) | null
-> {
-    const clerkUser = await currentUser();
+> => {
+    const { userId } = await auth();
 
-    if (!clerkUser) {
+    if (!userId) {
         return null;
     }
 
     return db.user.findUnique({
-        where: { id: clerkUser.id },
+        where: { id: userId },
         include: { tenant: true },
     });
-}
+});
+
+/**
+ * Looks up a tenant by slug.
+ *
+ * Per-request cache only, keyed by slug — see the warning on getCurrentUser.
+ * Both guard families below call this, so one page view resolves the slug once.
+ */
+const getTenantBySlug = cache(async (tenantSlug: string): Promise<Tenant | null> => {
+    return db.tenant.findUnique({
+        where: { slug: tenantSlug },
+    });
+});
 
 /**
  * Requires the current user to be a superadmin.
@@ -81,9 +104,7 @@ export async function requireTenantAccess(
     }
 
     // Find the tenant by slug
-    const tenant = await db.tenant.findUnique({
-        where: { slug: tenantSlug },
-    });
+    const tenant = await getTenantBySlug(tenantSlug);
 
     if (!tenant) {
         // Tenant doesn't exist
@@ -129,9 +150,7 @@ export async function checkTenantAccessForApi(
         return { ok: false, error: 'Unauthorized', status: 401 };
     }
 
-    const tenant = await db.tenant.findUnique({
-        where: { slug: tenantSlug },
-    });
+    const tenant = await getTenantBySlug(tenantSlug);
 
     if (!tenant) {
         return { ok: false, error: 'Tenant not found', status: 404 };

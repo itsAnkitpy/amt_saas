@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { currentUser } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
 
 /**
@@ -14,15 +14,15 @@ import { db } from "@/lib/db";
  */
 export async function GET() {
     try {
-        const clerkUser = await currentUser();
-        if (!clerkUser) {
+        const { userId } = await auth();
+        if (!userId) {
             // proxy.ts normally blocks this; stay defensive.
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
         // User.id === Clerk user id (see seed.ts + webhooks/clerk).
         const user = await db.user.findUnique({
-            where: { id: clerkUser.id },
+            where: { id: userId },
             select: {
                 id: true,
                 email: true,

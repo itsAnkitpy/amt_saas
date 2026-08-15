@@ -86,6 +86,7 @@ export default async function TenantDashboardPage({
         warrantyExpiring,
         warrantyExpired,
         recentActivities,
+        categories,
     ] = await Promise.all([
         db.user.count({ where: { tenantId: tenant.id } }),
         db.asset.count({ where: { tenantId: tenant.id, archivedAt: null } }),
@@ -161,14 +162,13 @@ export default async function TenantDashboardPage({
             orderBy: { createdAt: "desc" },
             take: 5,
         }),
+        // Category names for the breakdown chart
+        db.assetCategory.findMany({
+            where: { tenantId: tenant.id },
+            select: { id: true, name: true },
+        }),
     ]);
 
-    // Fetch category names for the breakdown
-    const categoryIds = categoryBreakdown.map((c) => c.categoryId);
-    const categories = await db.assetCategory.findMany({
-        where: { id: { in: categoryIds } },
-        select: { id: true, name: true },
-    });
     const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
 
     const totalValue = totalValueResult._sum.purchasePrice?.toNumber() ?? 0;

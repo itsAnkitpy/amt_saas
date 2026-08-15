@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { currentUser } from '@clerk/nextjs/server';
+import { auth } from '@clerk/nextjs/server';
 
 interface RouteParams {
     params: Promise<{ slug: string }>;
@@ -14,8 +14,8 @@ interface RouteParams {
  */
 export async function GET(request: NextRequest, { params }: RouteParams) {
     try {
-        const clerkUser = await currentUser();
-        if (!clerkUser) {
+        const { userId } = await auth();
+        if (!userId) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
@@ -27,9 +27,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
             return NextResponse.json({ error: 'Query parameter "q" is required' }, { status: 400 });
         }
 
-        // Get user from database (User.id = clerkUser.id)
+        // Get user from database (User.id = Clerk user id)
         const user = await db.user.findUnique({
-            where: { id: clerkUser.id },
+            where: { id: userId },
             select: { tenantId: true, isSuperAdmin: true },
         });
 
