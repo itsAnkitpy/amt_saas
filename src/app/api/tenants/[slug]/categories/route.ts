@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { requireTenantAccess } from "@/lib/auth";
+import { checkTenantAccessForApi } from "@/lib/auth";
+import { handleApiError } from "@/lib/api-error";
 
 export async function GET(
     request: NextRequest,
@@ -8,7 +9,16 @@ export async function GET(
 ) {
     try {
         const { slug } = await params;
-        const { tenant } = await requireTenantAccess(slug);
+        const authResult = await checkTenantAccessForApi(slug);
+
+        if (!authResult.ok) {
+            return NextResponse.json(
+                { error: authResult.error },
+                { status: authResult.status }
+            );
+        }
+
+        const { tenant } = authResult;
 
         const categories = await db.assetCategory.findMany({
             where: { tenantId: tenant.id, isActive: true },
@@ -16,7 +26,7 @@ export async function GET(
         });
 
         return NextResponse.json(categories);
-    } catch {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    } catch (error) {
+        return handleApiError(error);
     }
 }

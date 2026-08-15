@@ -5,7 +5,7 @@ import {
     logAssetActivity,
     logBulkAssetActivity,
 } from "@/lib/activity-log";
-import { badRequest, notFound } from "@/lib/api-error";
+import { badRequest, forbidden, notFound } from "@/lib/api-error";
 import { Prisma } from "@/generated/prisma";
 import {
     createMaintenanceScheduleWithFirstJob,
@@ -174,7 +174,10 @@ async function requireAssetManagerContext(
     const context = await requireTenantAccess(tenantSlug);
 
     if (!hasRole(context.user, "MANAGER")) {
-        throw new Error("You need MANAGER role or higher to manage assets");
+        // forbidden(), not a plain Error: API callers reach this through
+        // handleApiError, which turns an unrecognised Error into a 500. The
+        // message is unchanged, so the page path still reads it the same way.
+        throw forbidden("You need MANAGER role or higher to manage assets");
     }
 
     return context;

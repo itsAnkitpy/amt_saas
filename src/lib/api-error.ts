@@ -57,6 +57,36 @@ export function handleApiError(error: unknown): NextResponse {
         );
     }
 
+    // Handle a Next.js redirect thrown inside an API route.
+    //
+    // The service layer guards with requireTenantAccess(), which is the PAGE
+    // guard and calls redirect() on a denial. In a route handler that throws an
+    // error carrying a `digest` string instead of returning a response, so
+    // without this branch a denial fell through to the generic 500 below and
+    // the mobile app saw "An unexpected error occurred" for what is a 403.
+    //
+    // The digest shape is checked by hand because next/navigation does not
+    // export isRedirectError; only the internal module does, and this avoids
+    // depending on that path.
+    //
+    // ponytail: every redirect maps to 403. requireTenantAccess() redirects for
+    // "no session", "no such tenant" and "wrong tenant", but the last two share
+    // one destination, so the digest cannot separate them. Signed-out callers
+    // never reach here — proxy.ts answers /api/* with 401 first. Give the
+    // services an API-shaped guard if 404-vs-403 ever needs to be distinguished.
+    if (
+        error &&
+        typeof error === 'object' &&
+        'digest' in error &&
+        typeof (error as { digest: unknown }).digest === 'string' &&
+        (error as { digest: string }).digest.startsWith('NEXT_REDIRECT')
+    ) {
+        return NextResponse.json(
+            { error: 'Access denied', code: 'FORBIDDEN' },
+            { status: 403 }
+        );
+    }
+
     // Handle Prisma errors
     if (error && typeof error === 'object' && 'code' in error) {
         const prismaError = error as { code: string; message?: string };
