@@ -1,0 +1,8 @@
+Subject: (follow-up)
+
+Hi {{first_name}}, last note from me on this.
+
+If keeping equipment service records audit-ready isn't a headache right now, no problem at all. If it becomes one later, my door is open.
+
+Thanks for reading.
+{{sender_name}}

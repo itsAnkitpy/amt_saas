@@ -1,0 +1,17 @@
+Subject: who has laptop #23 at {{company}}?
+
+Hi {{first_name}},
+
+When someone leaves {{company}}, how sure are you that every laptop, monitor and charger they had comes back?
+
+Most teams track this in a spreadsheet that's always a little out of date. I built AssetLane to fix that. Every item gets a QR sticker. Scan it with a phone to see who has it, hand it over to someone else, or log a repair. You always know where everything is, and you get an email before warranties run out or servicing is due.
+
+You can bring your current spreadsheet over in a few minutes, and it's free while we're in early access.
+
+Worth a 15 minute look?
+
+{{sender_name}}
+{{sender_title}}
+{{site_link}}
+
+If this isn't relevant, just reply "no" and I won't email again.

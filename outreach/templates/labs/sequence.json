@@ -1,0 +1,7 @@
+{
+  "steps": [
+    { "file": "1-intro.txt", "waitDays": 0 },
+    { "file": "2-bump.txt", "waitDays": 3 },
+    { "file": "3-last.txt", "waitDays": 5 }
+  ]
+}

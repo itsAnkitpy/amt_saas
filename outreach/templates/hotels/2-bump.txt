@@ -1,0 +1,7 @@
+Subject: (follow-up)
+
+Hi {{first_name}}, following up on my note about appliance servicing.
+
+Here's a 2 minute video showing how staff scan an item and log a repair: {{demo_link}}
+
+{{sender_name}}

@@ -1,0 +1,9 @@
+Subject: (follow-up)
+
+Hi {{first_name}}, floating this back up in case it got buried.
+
+If it helps, here is a 2 minute walkthrough of scanning a machine and seeing its service history: {{demo_link}}
+
+Happy to load a few of {{company}}'s instruments into it so you can judge it with your own data.
+
+{{sender_name}}

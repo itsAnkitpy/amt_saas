@@ -1,0 +1,17 @@
+Subject: service records for {{company}}'s machines
+
+Hi {{first_name}},
+
+Quick question: when the NABL assessor asks for the service history of an analyser, how long does it take your team to pull it together?
+
+Most labs I speak to keep it in a register, a few Excel sheets and someone's WhatsApp. It works until an audit week.
+
+I built AssetLane for exactly this. Each machine gets a QR sticker. Scan it with any phone and you see its full history: when it was serviced, by whom, what it cost, and when the next service is due. The system emails you before anything goes overdue, and every change is logged with a name and date.
+
+It is free while we are in early access. Would a 15 minute look be useful? I can set it up with a few of your own machines so you see it with real data.
+
+{{sender_name}}
+{{sender_title}}
+{{site_link}}
+
+If this isn't relevant, just reply "no" and I won't email again.

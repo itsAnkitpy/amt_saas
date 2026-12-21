@@ -1,0 +1,15 @@
+Subject: heater and AC servicing at {{company}}
+
+Hi {{first_name}},
+
+At a property like {{company}}, a geyser or room heater failing mid-season usually means an unhappy guest and a rushed repair bill.
+
+I built AssetLane to help hotels stay ahead of that. Each appliance gets a QR sticker. Your staff scan it with a phone to see when it was last serviced and log any problem on the spot. You set a service schedule once, and the system emails you before anything is due, so nothing slips through the cracks.
+
+It's free while we're in early access. Could I show you in 15 minutes, using a few of your own rooms as the example?
+
+{{sender_name}}
+{{sender_title}}
+{{site_link}}
+
+If this isn't relevant, just reply "no" and I won't email again.

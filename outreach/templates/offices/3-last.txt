@@ -1,0 +1,7 @@
+Subject: (follow-up)
+
+Hi {{first_name}}, I'll stop here.
+
+If tracking equipment isn't a pain point at {{company}} right now, totally fair. If it becomes one, just reply to this email.
+
+{{sender_name}}

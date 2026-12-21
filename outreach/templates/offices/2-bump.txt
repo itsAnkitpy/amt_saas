@@ -1,0 +1,9 @@
+Subject: (follow-up)
+
+Hi {{first_name}}, bringing this back to the top of your inbox.
+
+Here's a 2 minute video of it in action: {{demo_link}}
+
+If you send me your current asset sheet, I'll import it for you so you can see {{company}}'s own equipment in it.
+
+{{sender_name}}

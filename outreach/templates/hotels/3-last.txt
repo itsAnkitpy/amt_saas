@@ -1,0 +1,7 @@
+Subject: (follow-up)
+
+Hi {{first_name}}, last one from me.
+
+If maintenance tracking is already under control at {{company}}, great. If you'd like to try it before next season, just reply.
+
+{{sender_name}}
