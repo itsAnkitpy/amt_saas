@@ -15,6 +15,7 @@ Implemented today:
 - QR code generation and camera scanning
 - CSV import, export, and bulk asset actions
 - private asset image uploads with local storage or Vercel Blob
+- PDF documents per asset (calibration certificates, service reports, invoices, manuals), private like images, and attachable when completing a maintenance job
 - maintenance schedules and maintenance jobs
 - in-app notifications plus a daily email digest, run by a Vercel Cron job
 - tenant dashboard analytics and recent activity

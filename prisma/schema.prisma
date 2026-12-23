@@ -239,6 +239,9 @@ model Asset {
   // Asset images
   images AssetImage[]
 
+  // PDF documents (calibration certificates, service reports, invoices, ...)
+  documents AssetDocument[]
+
   // Maintenance
   maintenanceSchedule AssetMaintenanceSchedule?
   maintenanceJobs     MaintenanceJob[]
@@ -309,6 +312,52 @@ model AssetImage {
   @@map("asset_images")
 }
 
+// PDF documents attached to an asset, e.g. a calibration certificate. Private
+// like AssetImage: no URL columns, every read goes through
+// /api/documents/[documentId] behind the tenant check.
+model AssetDocument {
+  id String @id @default(cuid())
+
+  assetId String
+  asset   Asset  @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  // Denormalized for tenant-scoped queries and the serve-time access check
+  tenantId String
+
+  // Optional link to the maintenance job this certificate or report belongs
+  // to. SetNull: cancelling or cleaning up a job never deletes the paperwork.
+  maintenanceJobId String?
+  maintenanceJob   MaintenanceJob? @relation(fields: [maintenanceJobId], references: [id], onDelete: SetNull)
+
+  documentType AssetDocumentType @default(OTHER)
+
+  // File metadata
+  fileName String // Original filename from upload (display only)
+  filePath String // Storage path: "tenant-id/assets/asset-id/documents/xxx.pdf"
+  mimeType String // Always "application/pdf" today
+  size     Int
+
+  // Who uploaded it (no FK, mirrors AssetActivity, survives user deletion)
+  uploadedById   String
+  uploadedByName String
+
+  createdAt DateTime @default(now())
+
+  @@index([assetId])
+  @@index([tenantId])
+  @@index([maintenanceJobId])
+  @@map("asset_documents")
+}
+
+enum AssetDocumentType {
+  CALIBRATION_CERTIFICATE
+  SERVICE_REPORT
+  INVOICE
+  WARRANTY
+  MANUAL
+  OTHER
+}
+
 enum AssetStatus {
   AVAILABLE
   ASSIGNED
@@ -372,6 +421,9 @@ model MaintenanceJob {
   createdAt       DateTime                 @default(now())
   updatedAt       DateTime                 @updatedAt
 
+  // Certificates or reports attached when the job was done
+  documents AssetDocument[]
+
   @@index([assetId, status])
   @@index([scheduleId, status])
   @@index([status, dueAt])
@@ -425,6 +477,8 @@ enum AssetAction {
   MAINTENANCE_STARTED
   MAINTENANCE_COMPLETED
   MAINTENANCE_CANCELLED
+  DOCUMENT_ADDED
+  DOCUMENT_REMOVED
 }
 
 // ============================================
