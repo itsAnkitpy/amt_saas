@@ -67,7 +67,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
                     ? DOCUMENT_TYPE_LABELS[document.documentType]
                     : document.documentType,
             },
-        });
+        }).catch((error) => console.error('Error logging document removal:', error));
 
         return NextResponse.json({ message: 'Document deleted' });
     } catch (error) {

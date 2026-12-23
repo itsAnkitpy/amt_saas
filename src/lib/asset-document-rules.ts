@@ -57,13 +57,22 @@ export function isPdfBuffer(buffer: Uint8Array): boolean {
  * unsafe in a path or header, cap the length, and always end in .pdf.
  */
 export function cleanDocumentFileName(rawName: string): string {
-    const base = rawName
+    const cleaned = rawName
         .replace(/\.pdf$/i, "")
         // eslint-disable-next-line no-control-regex
         .replace(/[\u0000-\u001f\u007f"'`\\/:;<>*?|%]+/g, "_")
         .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 120);
+        .trim();
+    // Work by code point, not UTF-16 unit: an emoji is never cut in half, and a
+    // lone surrogate (which would make encodeURIComponent throw) becomes "_".
+    const base = Array.from(cleaned)
+        .map((char) => {
+            const code = char.charCodeAt(0);
+            return char.length === 1 && code >= 0xd800 && code <= 0xdfff ? "_" : char;
+        })
+        .slice(0, 120)
+        .join("")
+        .trim();
     return `${base || "document"}.pdf`;
 }
 

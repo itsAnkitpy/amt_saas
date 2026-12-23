@@ -34,6 +34,13 @@ test("cleanDocumentFileName keeps non-Latin letters", () => {
     assert.equal(cleanDocumentFileName("प्रमाणपत्र.pdf"), "प्रमाणपत्र.pdf");
 });
 
+test("cleanDocumentFileName never leaves half an emoji (safe to URL-encode)", () => {
+    const name = cleanDocumentFileName(`${"a".repeat(119)}📄📄.pdf`);
+    assert.doesNotThrow(() => encodeURIComponent(name));
+    assert.equal(name, `${"a".repeat(119)}📄.pdf`);
+    assert.doesNotThrow(() => encodeURIComponent(cleanDocumentFileName("bad\ud800name.pdf")));
+});
+
 test("document types and labels line up", () => {
     for (const type of DOCUMENT_TYPES) {
         assert.ok(DOCUMENT_TYPE_LABELS[type]);

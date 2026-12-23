@@ -122,21 +122,27 @@ export function AssetDocumentsSection({ tenantSlug, assetId, canManage }: AssetD
     const [pendingDelete, setPendingDelete] = useState<AssetDocumentRow | null>(null);
     const [deleting, setDeleting] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    // Only the newest list request may update the list, so a slow older
+    // response can't bring back a document that was just deleted.
+    const latestRequestRef = useRef(0);
 
     const fetchDocuments = useCallback(async () => {
+        const requestId = ++latestRequestRef.current;
         try {
             const response = await fetch(`/api/tenants/${tenantSlug}/assets/${assetId}/documents`);
+            if (requestId !== latestRequestRef.current) return;
             if (!response.ok) {
                 setLoadFailed(true);
                 return;
             }
             const data = await response.json();
+            if (requestId !== latestRequestRef.current) return;
             setDocuments(data.documents);
             setLoadFailed(false);
         } catch {
-            setLoadFailed(true);
+            if (requestId === latestRequestRef.current) setLoadFailed(true);
         } finally {
-            setLoading(false);
+            if (requestId === latestRequestRef.current) setLoading(false);
         }
     }, [tenantSlug, assetId]);
 

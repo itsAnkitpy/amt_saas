@@ -28,14 +28,15 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
         const document = await db.assetDocument.findUnique({
             where: { id: documentId },
-            select: { tenantId: true, filePath: true, fileName: true },
+            // Authorize against the owning asset's tenant, not only the copy on the row.
+            select: { filePath: true, fileName: true, asset: { select: { tenantId: true } } },
         });
 
         if (!document) {
             return NextResponse.json({ error: 'Document not found' }, { status: 404 });
         }
 
-        if (!user.isSuperAdmin && user.tenantId !== document.tenantId) {
+        if (!user.isSuperAdmin && user.tenantId !== document.asset.tenantId) {
             return NextResponse.json({ error: 'Access denied' }, { status: 403 });
         }
 

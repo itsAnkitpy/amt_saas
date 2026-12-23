@@ -178,6 +178,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
             throw error;
         }
 
+        // The document is saved at this point; a failed history write must not
+        // turn that into an error (a retry would upload a duplicate).
         await logAssetActivity({
             action: 'DOCUMENT_ADDED',
             assetId,
@@ -189,7 +191,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
                 documentType: DOCUMENT_TYPE_LABELS[documentType],
                 ...(maintenanceJobId ? { maintenanceJobId } : {}),
             },
-        });
+        }).catch((error) => console.error('Error logging document upload:', error));
 
         return NextResponse.json({ document }, { status: 201 });
     } catch (error) {
