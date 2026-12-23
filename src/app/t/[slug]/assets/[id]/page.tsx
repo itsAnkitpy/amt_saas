@@ -11,9 +11,11 @@ import {
     ArrowLeftIcon,
     PencilIcon,
     ImageIcon,
+    FileTextIcon,
 } from "lucide-react";
 import { AssignmentModal } from "./assignment-modal";
 import { AssetImagesSection } from "./asset-images-section";
+import { AssetDocumentsSection } from "@/components/asset-documents";
 import {
     ArchiveAssetButton,
     RestoreAssetButton,
@@ -157,6 +159,19 @@ export default async function AssetDetailPage({ params }: AssetDetailPageProps) 
                     tenantSlug={slug}
                     assetId={asset.id}
                     isAdmin={canManageCurrentAsset}
+                />
+            </div>
+
+            {/* Documents - calibration certificates, service reports, invoices */}
+            <div className="mt-6 rounded-lg border bg-white p-6 dark:bg-zinc-950">
+                <h3 className="mb-4 font-semibold flex items-center gap-2">
+                    <FileTextIcon className="h-5 w-5" />
+                    Documents
+                </h3>
+                <AssetDocumentsSection
+                    tenantSlug={slug}
+                    assetId={asset.id}
+                    canManage={canManageCurrentAsset}
                 />
             </div>
 
