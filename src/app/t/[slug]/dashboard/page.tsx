@@ -8,6 +8,8 @@ import { WarrantyAlert } from "@/components/dashboard/warranty-alert";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { ActionCenterCard } from "@/components/dashboard/action-center-card";
 import { QuickActionTile } from "@/components/dashboard/quick-action-tile";
+import { GettingStartedCard, SampleDataBanner } from "@/components/dashboard/sample-data-card";
+import { countSampleAssets } from "@/lib/sample-data";
 import { addDays } from "date-fns";
 import Link from "next/link";
 import {
@@ -86,6 +88,7 @@ export default async function TenantDashboardPage({
         warrantyExpiring,
         warrantyExpired,
         recentActivities,
+        sampleAssetCount,
     ] = await Promise.all([
         db.user.count({ where: { tenantId: tenant.id } }),
         db.asset.count({ where: { tenantId: tenant.id, archivedAt: null } }),
@@ -161,6 +164,7 @@ export default async function TenantDashboardPage({
             orderBy: { createdAt: "desc" },
             take: 5,
         }),
+        countSampleAssets(tenant.id),
     ]);
 
     // Fetch category names for the breakdown
@@ -343,6 +347,22 @@ export default async function TenantDashboardPage({
             <p className="mt-2 text-zinc-600 dark:text-zinc-400">
                 Welcome back, {user.firstName}! Here&apos;s an overview of {tenant.name}.
             </p>
+
+            {isManager && totalAssets === 0 && archivedAssetsCount === 0 && (
+                <GettingStartedCard
+                    tenantSlug={slug}
+                    canManageAssets={isManager}
+                    canLoadSampleData={isAdmin}
+                />
+            )}
+
+            {sampleAssetCount > 0 && (
+                <SampleDataBanner
+                    tenantSlug={slug}
+                    sampleCount={sampleAssetCount}
+                    canRemove={isAdmin}
+                />
+            )}
 
             {/* Primary Stats Grid */}
             <div className="mt-8 grid gap-4 md:grid-cols-3 lg:grid-cols-6">
