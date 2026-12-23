@@ -26,6 +26,27 @@ async function requireSampleDataAdminContext(tenantSlug: string) {
     return context;
 }
 
+/**
+ * An admin may have edited a starter category's fields before loading samples.
+ * Keep only the sample values whose field key still exists in that category,
+ * so no hidden values are stored against fields the admin removed.
+ */
+function sampleFieldsForCategory(
+    values: Record<string, string>,
+    fieldSchema: Prisma.JsonValue
+): Record<string, string> {
+    const keys = new Set(
+        Array.isArray(fieldSchema)
+            ? fieldSchema.flatMap((field) =>
+                  field && typeof field === "object" && "key" in field && typeof field.key === "string"
+                      ? [field.key]
+                      : []
+              )
+            : []
+    );
+    return Object.fromEntries(Object.entries(values).filter(([key]) => keys.has(key)));
+}
+
 /** Filter that matches only assets the sample loader created and nobody re-noted. */
 function sampleAssetWhere(tenantId: string): Prisma.AssetWhereInput {
     return {
@@ -72,16 +93,17 @@ export async function loadSampleDataForTenant(tenantSlug: string) {
         });
         const categories = await tx.assetCategory.findMany({
             where: { tenantId: tenant.id },
-            select: { id: true, name: true },
+            select: { id: true, name: true, fieldSchema: true },
         });
-        const categoryIdByName = new Map(categories.map((c) => [c.name, c.id]));
+        const categoryByName = new Map(categories.map((c) => [c.name, c]));
 
         let created = 0;
         for (const sample of SAMPLE_ASSETS) {
-            const categoryId = categoryIdByName.get(sample.categoryName);
-            if (!categoryId) {
+            const category = categoryByName.get(sample.categoryName);
+            if (!category) {
                 throw new Error(`Missing category for sample data: ${sample.categoryName}`);
             }
+            const categoryId = category.id;
 
             const dates = sampleAssetDates(sample, now);
             const asset = await tx.asset.create({
@@ -97,7 +119,10 @@ export async function loadSampleDataForTenant(tenantSlug: string) {
                     purchaseDate: dates.purchaseDate,
                     warrantyEnd: dates.warrantyEnd,
                     notes: SAMPLE_NOTE,
-                    customFields: sample.customFields as Prisma.InputJsonValue,
+                    customFields: sampleFieldsForCategory(
+                        sample.customFields,
+                        category.fieldSchema
+                    ) as Prisma.InputJsonValue,
                 },
             });
 
@@ -195,8 +220,10 @@ export async function clearSampleDataForTenant(tenantSlug: string) {
         // Activities, assignments, schedules, jobs and image rows cascade.
         // (An image file someone uploaded to a sample asset stays in storage;
         // it is private and unreachable once its row is gone.)
+        // Re-check both markers here too, so an asset edited after the
+        // select above is left alone.
         const { count } = await tx.asset.deleteMany({
-            where: { tenantId: tenant.id, id: { in: assetIds } },
+            where: { ...sampleAssetWhere(tenant.id), id: { in: assetIds } },
         });
 
         return { removed: count };
