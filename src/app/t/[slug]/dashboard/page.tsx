@@ -30,16 +30,20 @@ interface TenantDashboardPageProps {
 }
 
 /**
- * Format currency for display
+ * Format currency for display, in rupees with Indian units (lakh, crore),
+ * matching the ₹ prices on the asset pages.
  */
 function formatCurrency(value: number): string {
-    if (value >= 1000000) {
-        return `$${(value / 1000000).toFixed(1)}M`;
+    if (value >= 10000000) {
+        return `₹${(value / 10000000).toFixed(1)}Cr`;
+    }
+    if (value >= 100000) {
+        return `₹${(value / 100000).toFixed(1)}L`;
     }
     if (value >= 1000) {
-        return `$${(value / 1000).toFixed(0)}K`;
+        return `₹${(value / 1000).toFixed(0)}K`;
     }
-    return `$${value.toFixed(0)}`;
+    return `₹${value.toFixed(0)}`;
 }
 
 function buildAssetListHref(
@@ -393,7 +397,7 @@ export default async function TenantDashboardPage({
                 <StatCard
                     title="Total Value"
                     value={formatCurrency(totalValue)}
-                    iconName="dollar-sign"
+                    iconName="indian-rupee"
                     color="violet"
                 />
                 <StatCard
