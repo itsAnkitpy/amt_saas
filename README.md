@@ -20,6 +20,8 @@ Implemented today:
 - tenant dashboard analytics and recent activity
 - audit logging and soft delete via `archivedAt`
 - a companion Expo mobile app in the separate `amt-mobile` repository
+- starter categories for every new workspace, plus load/remove sample data on an empty dashboard
+- public privacy, terms and contact pages (privacy and terms are drafts until `LEGAL_PAGES_REVIEWED` in `src/lib/site.ts` is set)
 
 Still planned:
 
