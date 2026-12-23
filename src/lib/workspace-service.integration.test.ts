@@ -6,6 +6,8 @@ const require = createRequire(import.meta.url);
 const { db } = require("./db.ts") as typeof import("./db");
 const { createWorkspace } =
     require("./workspace-service.ts") as typeof import("./workspace-service");
+const { STARTER_CATEGORIES } =
+    require("./starter-categories.ts") as typeof import("./starter-categories");
 
 // Integration tests for self-serve workspace provisioning against a real
 // Postgres DB. Verifies the create-once guarantee, the slug-collision retry,
@@ -54,6 +56,15 @@ test("createWorkspace creates exactly one tenant + one ADMIN owner", async () =>
     assert.equal(user.role, "ADMIN");
     assert.equal(user.tenantId, tenant.id);
     assert.equal(user.isSuperAdmin, false);
+
+    const categories = await db.assetCategory.findMany({
+        where: { tenantId: tenant.id },
+        select: { name: true },
+    });
+    assert.deepEqual(
+        categories.map((c) => c.name).sort(),
+        STARTER_CATEGORIES.map((c) => c.name).sort()
+    );
 });
 
 test("createWorkspace is idempotent — a second call makes no second tenant", async () => {

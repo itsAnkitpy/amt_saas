@@ -8,6 +8,8 @@ import { WarrantyAlert } from "@/components/dashboard/warranty-alert";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { ActionCenterCard } from "@/components/dashboard/action-center-card";
 import { QuickActionTile } from "@/components/dashboard/quick-action-tile";
+import { GettingStartedCard, SampleDataBanner } from "@/components/dashboard/sample-data-card";
+import { countSampleAssets } from "@/lib/sample-data";
 import { addDays } from "date-fns";
 import Link from "next/link";
 import {
@@ -28,16 +30,20 @@ interface TenantDashboardPageProps {
 }
 
 /**
- * Format currency for display
+ * Format currency for display, in rupees with Indian units (lakh, crore),
+ * matching the ₹ prices on the asset pages.
  */
 function formatCurrency(value: number): string {
-    if (value >= 1000000) {
-        return `$${(value / 1000000).toFixed(1)}M`;
+    if (value >= 10000000) {
+        return `₹${(value / 10000000).toFixed(1)}Cr`;
+    }
+    if (value >= 100000) {
+        return `₹${(value / 100000).toFixed(1)}L`;
     }
     if (value >= 1000) {
-        return `$${(value / 1000).toFixed(0)}K`;
+        return `₹${(value / 1000).toFixed(0)}K`;
     }
-    return `$${value.toFixed(0)}`;
+    return `₹${value.toFixed(0)}`;
 }
 
 function buildAssetListHref(
@@ -86,6 +92,7 @@ export default async function TenantDashboardPage({
         warrantyExpiring,
         warrantyExpired,
         recentActivities,
+        sampleAssetCount,
     ] = await Promise.all([
         db.user.count({ where: { tenantId: tenant.id } }),
         db.asset.count({ where: { tenantId: tenant.id, archivedAt: null } }),
@@ -161,6 +168,7 @@ export default async function TenantDashboardPage({
             orderBy: { createdAt: "desc" },
             take: 5,
         }),
+        countSampleAssets(tenant.id),
     ]);
 
     // Fetch category names for the breakdown
@@ -344,6 +352,22 @@ export default async function TenantDashboardPage({
                 Welcome back, {user.firstName}! Here&apos;s an overview of {tenant.name}.
             </p>
 
+            {isManager && totalAssets === 0 && archivedAssetsCount === 0 && (
+                <GettingStartedCard
+                    tenantSlug={slug}
+                    canManageAssets={isManager}
+                    canLoadSampleData={isAdmin}
+                />
+            )}
+
+            {sampleAssetCount > 0 && (
+                <SampleDataBanner
+                    tenantSlug={slug}
+                    sampleCount={sampleAssetCount}
+                    canRemove={isAdmin}
+                />
+            )}
+
             {/* Primary Stats Grid */}
             <div className="mt-8 grid gap-4 md:grid-cols-3 lg:grid-cols-6">
                 <StatCard
@@ -373,7 +397,7 @@ export default async function TenantDashboardPage({
                 <StatCard
                     title="Total Value"
                     value={formatCurrency(totalValue)}
-                    iconName="dollar-sign"
+                    iconName="indian-rupee"
                     color="violet"
                 />
                 <StatCard
