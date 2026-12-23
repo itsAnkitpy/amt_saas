@@ -5,6 +5,7 @@ import { requireSuperAdmin } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Plan } from "@/generated/prisma";
+import { starterCategoryRows } from "@/lib/starter-categories";
 
 /**
  * Create a new tenant
@@ -31,13 +32,21 @@ export async function createTenant(formData: FormData) {
         throw new Error("A tenant with this slug already exists");
     }
 
-    // Create tenant
-    const tenant = await db.tenant.create({
-        data: {
-            name,
-            slug: slug.toLowerCase().replace(/\s+/g, "-"),
-            plan: plan || "FREE",
-        },
+    // Create tenant with the same starter categories a self-serve signup gets
+    const tenant = await db.$transaction(async (tx) => {
+        const created = await tx.tenant.create({
+            data: {
+                name,
+                slug: slug.toLowerCase().replace(/\s+/g, "-"),
+                plan: plan || "FREE",
+            },
+        });
+
+        await tx.assetCategory.createMany({
+            data: starterCategoryRows(created.id),
+        });
+
+        return created;
     });
 
     // Revalidate the tenants list

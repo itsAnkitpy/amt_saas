@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { CreateTenantSchema } from "@/lib/validations/tenant";
 import { isReservedSlug, slugCandidate, slugify } from "@/lib/onboarding";
+import { starterCategoryRows } from "@/lib/starter-categories";
 
 /** Bounded retry so a pathological run of slug collisions can't loop forever. */
 const MAX_SLUG_ATTEMPTS = 25;
@@ -127,6 +128,13 @@ export async function createWorkspace(
                         role: "ADMIN",
                         tenantId: created.id,
                     },
+                });
+
+                // Starter categories, so the owner can add an asset straight
+                // away. Inside the transaction: a workspace never exists
+                // without them, and a slug-collision retry rolls them back too.
+                await tx.assetCategory.createMany({
+                    data: starterCategoryRows(created.id),
                 });
 
                 return created;
