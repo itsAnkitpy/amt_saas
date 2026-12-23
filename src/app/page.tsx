@@ -406,7 +406,7 @@ export default async function Home() {
       {/* Footer */}
       <footer className="border-t border-zinc-100 bg-white pt-16 pb-8 dark:border-zinc-800 dark:bg-zinc-950">
         <Container>
-          <div className="grid grid-cols-2 gap-8 md:grid-cols-3 mb-12">
+          <div className="grid grid-cols-2 gap-8 md:grid-cols-4 mb-12">
             <div className="col-span-2 md:col-span-1">
               <Link href="/" className="flex items-center gap-2 mb-4">
                 <AssetLaneMark className="h-8 w-8" />
@@ -430,6 +430,15 @@ export default async function Home() {
               <ul className="space-y-3 text-sm text-zinc-600 dark:text-zinc-400">
                 <li><Link href="/sign-up" className="hover:text-violet-600">Create a workspace</Link></li>
                 <li><Link href="/sign-in" className="hover:text-violet-600">Sign in</Link></li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="font-semibold text-zinc-900 dark:text-white mb-4">Company</h4>
+              <ul className="space-y-3 text-sm text-zinc-600 dark:text-zinc-400">
+                <li><Link href="/contact" className="hover:text-violet-600">Contact</Link></li>
+                <li><Link href="/privacy" className="hover:text-violet-600">Privacy</Link></li>
+                <li><Link href="/terms" className="hover:text-violet-600">Terms</Link></li>
               </ul>
             </div>
           </div>
