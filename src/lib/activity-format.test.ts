@@ -42,3 +42,18 @@ test("updated activity formats changed fields without raw field names", () => {
         "asset tag and custom fields"
     );
 });
+
+test("document activity shows the file and its type", () => {
+    assert.equal(getActivityActionLabel("DOCUMENT_ADDED"), "document added");
+    assert.equal(
+        formatActivityDetails("DOCUMENT_ADDED", {
+            fileName: "Calibration 2026.pdf",
+            documentType: "Calibration certificate",
+        }),
+        "Calibration 2026.pdf (Calibration certificate)"
+    );
+    assert.equal(
+        formatActivityDetails("DOCUMENT_REMOVED", { fileName: "manual.pdf" }),
+        "manual.pdf"
+    );
+});

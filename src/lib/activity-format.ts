@@ -26,6 +26,8 @@ const ACTION_LABELS: Record<string, { sentence: string; title: string }> = {
     DELETED: { sentence: "archived", title: "Archived" },
     IMAGE_ADDED: { sentence: "image added", title: "Image added" },
     IMAGE_REMOVED: { sentence: "image removed", title: "Image removed" },
+    DOCUMENT_ADDED: { sentence: "document added", title: "Document added" },
+    DOCUMENT_REMOVED: { sentence: "document removed", title: "Document removed" },
     MAINTENANCE_CANCELLED: {
         sentence: "maintenance cancelled",
         title: "Maintenance cancelled",
@@ -132,6 +134,12 @@ export function formatActivityDetails(
         case "IMAGE_ADDED":
         case "IMAGE_REMOVED":
             return asString(details.fileName) ?? "";
+        case "DOCUMENT_ADDED":
+        case "DOCUMENT_REMOVED": {
+            const fileName = asString(details.fileName) ?? "";
+            const documentType = asString(details.documentType);
+            return documentType ? `${fileName} (${documentType})` : fileName;
+        }
         case "CREATED":
             return asString(details.category) ? `in ${asString(details.category)}` : "";
         case "MAINTENANCE_SCHEDULED":
