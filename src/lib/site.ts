@@ -1,8 +1,7 @@
 // Public-site settings shared by the landing page and the legal/contact pages.
 
-// Before review, confirm address and complaint handling requirements, database
-// hosting and retention, liability, jurisdiction and any separate pilot terms.
-export const LEGAL_PAGES_REVIEWED = false;
+// The owner approved the early-access wording. This flag controls the draft notice.
+export const LEGAL_PAGES_REVIEWED = true;
 export const LEGAL_PAGES_UPDATED = "31 December 2026";
 
 export const OPERATOR_NAME = "Ankit Sharma";
