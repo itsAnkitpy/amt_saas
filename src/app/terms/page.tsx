@@ -1,33 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicPageShell } from "@/components/public-page-shell";
-import { CONTACT_EMAIL, LEGAL_PAGES_UPDATED, OPERATOR_NAME } from "@/lib/site";
+import { CONTACT_EMAIL, LEGAL_PAGES_UPDATED, OPERATOR_LOCATION, OPERATOR_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
     title: "Terms of Service | AssetLane",
     description: "The terms for using AssetLane.",
 };
 
-const DRAFT_NOTES = [
-    "Fill in the business name, address, contact email, and the city whose courts handle disputes.",
-    "Have a lawyer check the liability limit and the 'as is' wording for Indian law.",
-    "Before charging anyone, add pricing, billing, refund and cancellation terms.",
-    "If pilots get a separate written agreement, say here which one wins when they differ.",
-];
-
 export default function TermsPage() {
-    const contact = CONTACT_EMAIL ? (
-        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-    ) : (
-        <span>[contact email]</span>
-    );
-
     return (
-        <PublicPageShell title="Terms of Service" lastUpdated={LEGAL_PAGES_UPDATED} draftNotes={DRAFT_NOTES}>
+        <PublicPageShell title="Terms of Service" lastUpdated={LEGAL_PAGES_UPDATED}>
             <section>
                 <p>
                     These terms apply when you or your organisation use AssetLane, which is
-                    run by {OPERATOR_NAME}, [address], India. By creating a workspace or
+                    run by {OPERATOR_NAME}, an independent developer based in{" "}
+                    {OPERATOR_LOCATION}. By creating a workspace or
                     accepting an invitation, you agree to them on behalf of yourself and,
                     if you sign up for an organisation, that organisation.
                 </p>
@@ -83,15 +71,6 @@ export default function TermsPage() {
             </section>
 
             <section>
-                <h2>Liability</h2>
-                <p>
-                    To the extent the law allows, we aren&apos;t liable for indirect or
-                    consequential losses, and our total liability is limited to [amount, for
-                    example the fees you paid in the last 12 months].
-                </p>
-            </section>
-
-            <section>
                 <h2>Ending your use</h2>
                 <p>
                     You can stop using AssetLane at any time and ask us to delete your
@@ -103,14 +82,16 @@ export default function TermsPage() {
             <section>
                 <h2>Governing law</h2>
                 <p>
-                    These terms are governed by the laws of India. Disputes go to the courts
-                    of [city].
+                    These terms are governed by the laws of India.
                 </p>
             </section>
 
             <section>
                 <h2>Contact</h2>
-                <p>Questions about these terms: {contact}.</p>
+                <p>
+                    For questions about these terms, email{" "}
+                    <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+                </p>
             </section>
         </PublicPageShell>
     );

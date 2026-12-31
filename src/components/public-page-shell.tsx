@@ -5,14 +5,12 @@ import { LEGAL_PAGES_REVIEWED } from "@/lib/site";
 interface PublicPageShellProps {
     title: string;
     lastUpdated?: string;
-    /** Legal pages show the draft banner and review notes until reviewed. */
-    draftNotes?: string[];
     children: React.ReactNode;
 }
 
 /** Simple header + footer frame for the public privacy, terms and contact pages. */
-export function PublicPageShell({ title, lastUpdated, draftNotes, children }: PublicPageShellProps) {
-    const showDraft = Boolean(draftNotes) && !LEGAL_PAGES_REVIEWED;
+export function PublicPageShell({ title, lastUpdated, children }: PublicPageShellProps) {
+    const showDraft = Boolean(lastUpdated) && !LEGAL_PAGES_REVIEWED;
 
     return (
         <div className="min-h-screen bg-white dark:bg-zinc-950">
@@ -33,18 +31,7 @@ export function PublicPageShell({ title, lastUpdated, draftNotes, children }: Pu
             <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
                 {showDraft && (
                     <div className="mb-8 rounded-lg border-2 border-amber-400 bg-amber-50 p-4 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
-                        <p className="font-semibold">Draft, not yet reviewed</p>
-                        <p className="mt-1">
-                            This page is a working draft and is not legal advice. Items in
-                            [brackets] still need to be filled in.
-                        </p>
-                        {draftNotes && draftNotes.length > 0 && (
-                            <ul className="mt-3 list-disc space-y-1 pl-5">
-                                {draftNotes.map((note) => (
-                                    <li key={note}>{note}</li>
-                                ))}
-                            </ul>
-                        )}
+                        <p>Draft for early access. This page is still under review.</p>
                     </div>
                 )}
 

@@ -1,40 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicPageShell } from "@/components/public-page-shell";
-import { CONTACT_EMAIL, LEGAL_PAGES_UPDATED, OPERATOR_NAME } from "@/lib/site";
+import { CONTACT_EMAIL, LEGAL_PAGES_UPDATED, OPERATOR_LOCATION, OPERATOR_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
     title: "Privacy Policy | AssetLane",
     description: "How AssetLane collects, uses and protects your data.",
 };
 
-// Things the owner must check before this stops being a draft. Shown on the
-// page itself while LEGAL_PAGES_REVIEWED is false.
-const DRAFT_NOTES = [
-    "Fill in the business name, address and contact email.",
-    "Confirm where the database is hosted (provider and region) and name it below.",
-    "Check obligations under India's Digital Personal Data Protection Act, 2023, including whether you need a named grievance officer.",
-    "Decide how quickly you delete a workspace after a deletion request, and how long backups are kept.",
-    "Re-check the service provider list whenever you add a new one (analytics, payments, support chat).",
-];
-
-function ContactLine() {
-    return CONTACT_EMAIL ? (
-        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-    ) : (
-        <span>[contact email]</span>
-    );
-}
-
 export default function PrivacyPage() {
     return (
-        <PublicPageShell title="Privacy Policy" lastUpdated={LEGAL_PAGES_UPDATED} draftNotes={DRAFT_NOTES}>
+        <PublicPageShell title="Privacy Policy" lastUpdated={LEGAL_PAGES_UPDATED}>
             <section>
                 <p>
-                    AssetLane is run by {OPERATOR_NAME}, [address], India (&quot;we&quot;,
-                    &quot;us&quot;). This page explains what we collect when you use AssetLane,
-                    why, and the choices you have. If anything here is unclear, write to us
-                    at <ContactLine />.
+                    AssetLane is run by {OPERATOR_NAME}, an independent developer based in{" "}
+                    {OPERATOR_LOCATION}. This page explains what we collect when you use AssetLane,
+                    why, and the choices you have.
                 </p>
             </section>
 
@@ -49,7 +30,7 @@ export default function PrivacyPage() {
                     <li>
                         <strong>Workspace data:</strong> what you and your team enter, such as
                         assets, categories, custom fields, locations, prices, assignments,
-                        servicing records and photos.
+                        servicing records, photos and PDF documents such as calibration certificates.
                     </li>
                     <li>
                         <strong>Activity history:</strong> a record of who created, changed,
@@ -83,12 +64,12 @@ export default function PrivacyPage() {
                 <p>We use a small number of service providers to run AssetLane:</p>
                 <ul className="mt-2">
                     <li><strong>Clerk:</strong> sign-in and account management.</li>
-                    <li><strong>Vercel:</strong> hosting, and storage for photos you upload.</li>
+                    <li><strong>Vercel:</strong> hosting and storage for uploaded photos and documents.</li>
                     <li><strong>Resend:</strong> delivering the emails described above.</li>
-                    <li><strong>[database provider]:</strong> our database, hosted in [region].</li>
                 </ul>
                 <p className="mt-3">
-                    Some of these providers may process data outside India. We share only
+                    We also use a hosted database to store account and workspace records.
+                    Some providers may process data outside India. We share only
                     what each one needs to do its job.
                 </p>
             </section>
@@ -104,10 +85,10 @@ export default function PrivacyPage() {
             <section>
                 <h2>How long we keep it</h2>
                 <p>
-                    We keep your workspace data while your workspace is active. If you ask us
-                    to delete your workspace or account, we delete it within [number] days,
-                    apart from anything we must keep by law. Backups are cleared within
-                    [number] days after that.
+                    We keep workspace records while the workspace is active. You can request
+                    deletion of your account or workspace by email. We will confirm the scope
+                    and timing of deletion, including any retention in backups or records
+                    we need to keep by law.
                 </p>
             </section>
 
@@ -116,11 +97,11 @@ export default function PrivacyPage() {
                 <ul>
                     <li>You can export your assets at any time from the asset list.</li>
                     <li>You can ask us for a copy of your data, to correct it, or to delete it.</li>
-                    <li>Workspace admins can remove teammates and change what each person can see and do.</li>
+                    <li>Workspace admins choose a role for each teammate they invite.</li>
                 </ul>
                 <p className="mt-3">
-                    To make a request, email <ContactLine />. [Grievance officer name and
-                    contact, if required.]
+                    For privacy questions, requests or complaints, contact {OPERATOR_NAME} at{" "}
+                    <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
                 </p>
             </section>
 
