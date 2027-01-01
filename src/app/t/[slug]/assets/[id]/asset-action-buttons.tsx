@@ -41,9 +41,9 @@ export function UnassignAssetButton({
             disabled={isPending}
         >
             {isPending ? (
-                <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2Icon className="size-4 animate-spin" />
             ) : (
-                <UserMinusIcon className="mr-2 h-4 w-4" />
+                <UserMinusIcon className="size-4" />
             )}
             Unassign
         </Button>
@@ -75,9 +75,9 @@ export function ArchiveAssetButton({
             disabled={isPending}
         >
             {isPending ? (
-                <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2Icon className="size-4 animate-spin" />
             ) : (
-                <TrashIcon className="mr-2 h-4 w-4" />
+                <TrashIcon className="size-4" />
             )}
             Archive Asset
         </Button>
@@ -109,13 +109,14 @@ export function RestoreAssetButton({
         <Button
             type="button"
             variant="outline"
+            size="sm"
             onClick={handleRestore}
             disabled={isPending}
         >
             {isPending ? (
-                <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2Icon className="size-4 animate-spin" />
             ) : (
-                <RotateCcwIcon className="mr-2 h-4 w-4" />
+                <RotateCcwIcon className="size-4" />
             )}
             Restore Asset
         </Button>

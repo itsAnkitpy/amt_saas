@@ -71,14 +71,14 @@ export default async function TenantLayout({
             <SidebarInset>
                 {/* Header */}
                 <header className="flex h-14 items-center justify-between border-b bg-background px-4">
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                         <SidebarTrigger />
-                        <span className="text-sm text-muted-foreground">
+                        <span className="truncate text-sm text-muted-foreground">
                             {tenant.name}
                         </span>
                     </div>
-                    <div className="flex items-center gap-4">
-                        <span className="text-sm text-muted-foreground">
+                    <div className="flex shrink-0 items-center gap-2 pl-2 sm:gap-4">
+                        <span className="hidden text-sm text-muted-foreground sm:inline">
                             {user.firstName} ({user.role})
                         </span>
                         <NotificationBell

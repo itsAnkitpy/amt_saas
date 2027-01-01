@@ -17,11 +17,10 @@
  * Idempotent: re-running just counts duplicate rejections — no extra writes.
  */
 
-import { addDays, format } from "date-fns";
 import { Prisma } from "@/generated/prisma";
 import { db } from "@/lib/db";
-import { getTodayStart } from "@/lib/dates";
-import { MAINTENANCE_DUE_SOON_DAYS } from "@/lib/maintenance";
+import { formatCalendarDate, getWarrantyRange } from "@/lib/dates";
+import { getMaintenanceDueSoonRange } from "@/lib/maintenance";
 import {
     buildDedupeKey,
     resolveRecipientsForType,
@@ -30,7 +29,6 @@ import {
 
 const SCAN_PAGE_SIZE = 500;
 const SCAN_MAX_PAGES = 20;
-const WARRANTY_DAYS = 30;
 
 type MaintenanceBackfillType = "MAINTENANCE_OVERDUE" | "MAINTENANCE_DUE_SOON";
 
@@ -61,10 +59,6 @@ type SilentRow = {
     body: string;
     payload: Record<string, unknown>;
 };
-
-function formatDate(d: Date): string {
-    return format(d, "MMM d, yyyy");
-}
 
 async function insertSilent(row: SilentRow, now: Date): Promise<"inserted" | "duplicate"> {
     const dedupeKey = buildDedupeKey(row.type, row.sourceId, row.dedupeSuffix);
@@ -137,7 +131,7 @@ async function backfillMaintenanceWindow(
                 cache,
             );
 
-            const dueLabel = formatDate(job.dueAt);
+            const dueLabel = formatCalendarDate(job.dueAt);
             const title =
                 type === "MAINTENANCE_OVERDUE" ? "Maintenance overdue" : "Maintenance due soon";
             const body =
@@ -175,8 +169,7 @@ async function backfillMaintenanceWindow(
 }
 
 async function backfillWarranty(now: Date, result: BackfillResult): Promise<void> {
-    const today = getTodayStart(now);
-    const horizon = addDays(today, WARRANTY_DAYS);
+    const { start: today, end: horizon } = getWarrantyRange(now);
     const cache = new ScanRecipientCache();
     let cursor: string | undefined;
 
@@ -212,7 +205,7 @@ async function backfillWarranty(now: Date, result: BackfillResult): Promise<void
                 cache,
             );
 
-            const endLabel = formatDate(asset.warrantyEnd);
+            const endLabel = formatCalendarDate(asset.warrantyEnd);
             const dedupeSuffix = asset.warrantyEnd.toISOString().slice(0, 10);
             const body = `${asset.name}'s warranty ends on ${endLabel}.`;
 
@@ -247,7 +240,7 @@ async function backfillWarranty(now: Date, result: BackfillResult): Promise<void
 
 async function main(): Promise<void> {
     const now = new Date();
-    const today = getTodayStart(now);
+    const { start: today, end: horizon } = getMaintenanceDueSoonRange(now);
     const result: BackfillResult = { ...EMPTY_RESULT };
 
     console.log("[backfill] starting silent notification backfill", {
@@ -257,7 +250,7 @@ async function main(): Promise<void> {
     await backfillMaintenanceWindow("MAINTENANCE_OVERDUE", { lt: today }, now, result);
     await backfillMaintenanceWindow(
         "MAINTENANCE_DUE_SOON",
-        { gte: today, lte: addDays(today, MAINTENANCE_DUE_SOON_DAYS) },
+        { gte: today, lte: horizon },
         now,
         result,
     );

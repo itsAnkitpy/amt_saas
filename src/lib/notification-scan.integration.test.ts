@@ -123,7 +123,6 @@ async function seed() {
         ],
     });
 
-    // Warranty asset: warrantyEnd 10 days ahead -> in 30d window
     await db.asset.createMany({
         data: [
             // Overdue maintenance asset, assigned to plainUser
@@ -141,13 +140,13 @@ async function seed() {
                 tenantId: tenantA.id,
                 categoryId: categoryA,
             },
-            // Warranty expiring 10 days out
+            // Warranty expiring at noon on day 30
             {
                 id: assetWarranty,
                 name: "Warranty Asset",
                 tenantId: tenantA.id,
                 categoryId: categoryA,
-                warrantyEnd: daysAhead(FROZEN_NOW, 10),
+                warrantyEnd: daysAhead(FROZEN_NOW, 30),
             },
             // Archived asset with overdue job -> must be skipped
             {
@@ -196,8 +195,8 @@ async function seed() {
         data: [
             // 5 days overdue
             { id: jobOverdue, assetId: assetOverdue, scheduleId: scheduleA, status: "OPEN", dueAt: daysAgo(FROZEN_NOW, 5) },
-            // Due in 3 days (due-soon window)
-            { id: jobDueSoon, assetId: assetDueSoon, scheduleId: scheduleB, status: "OPEN", dueAt: daysAhead(FROZEN_NOW, 3) },
+            // Due at noon on day 7
+            { id: jobDueSoon, assetId: assetDueSoon, scheduleId: scheduleB, status: "OPEN", dueAt: daysAhead(FROZEN_NOW, 7) },
             // Archived asset, also overdue -> skip
             { id: jobArchived, assetId: assetArchived, scheduleId: scheduleArch, status: "OPEN", dueAt: daysAgo(FROZEN_NOW, 2) },
             // Tenant B overdue
@@ -302,8 +301,9 @@ test("scanDueSoonMaintenance: notifies ADMIN+MANAGER only, NOT plain USER", asyn
 
     const rows = await db.notification.findMany({
         where: { tenantId: tenantA.id, type: "MAINTENANCE_DUE_SOON", sourceId: jobDueSoon },
-        select: { userId: true },
+        select: { userId: true, body: true },
     });
+    assert.match(rows[0].body, /22 May 2026/);
     assert.deepEqual(rows.map((r) => r.userId).sort(), [admin.id, manager.id].sort());
 
     // Plain user never receives DUE_SOON (no assignee fan-out for this type)
@@ -332,12 +332,13 @@ test("scanExpiringWarranties: notifies ADMIN+MANAGER tenant-wide", async () => {
 
     const rows = await db.notification.findMany({
         where: { tenantId: tenantA.id, type: "WARRANTY_EXPIRING", sourceId: assetWarranty },
-        select: { userId: true, dedupeKey: true },
+        select: { userId: true, dedupeKey: true, body: true },
     });
+    assert.match(rows[0].body, /14 Jun 2026/);
     assert.deepEqual(rows.map((r) => r.userId).sort(), [admin.id, manager.id].sort());
 
     // Dedupe key includes the warranty ISO date
-    const isoDate = daysAhead(FROZEN_NOW, 10).toISOString().slice(0, 10);
+    const isoDate = daysAhead(FROZEN_NOW, 30).toISOString().slice(0, 10);
     assert.ok(rows[0].dedupeKey.endsWith(isoDate), `dedupeKey ${rows[0].dedupeKey} should end with ${isoDate}`);
 });
 

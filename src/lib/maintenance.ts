@@ -1,5 +1,4 @@
-import { addDays, addMonths, addWeeks, addYears, endOfDay } from "date-fns";
-import { getTodayStart } from "@/lib/dates";
+import { addCalendarDays, addCalendarMonths, calendarRange, getTodayStart } from "@/lib/dates";
 import {
     type AssetAction,
     type MaintenanceJobStatus,
@@ -54,20 +53,28 @@ export interface MaintenanceAttentionSummary {
     attentionCount: number;
 }
 
+export function formatMaintenanceBanner(attentionCount: number, inProgressCount: number) {
+    const message = attentionCount === 1
+        ? "1 job needs attention"
+        : `${attentionCount || "No"} jobs need attention`;
+    return inProgressCount > 0 ? `${message} · ${inProgressCount} in progress` : message;
+}
+
 export function addMaintenanceInterval(
     baseDate: Date,
     intervalValue: number,
     intervalUnit: MaintenanceIntervalUnit
 ) {
+    const day = getTodayStart(baseDate);
     switch (intervalUnit) {
         case "DAYS":
-            return addDays(baseDate, intervalValue);
+            return addCalendarDays(day, intervalValue);
         case "WEEKS":
-            return addWeeks(baseDate, intervalValue);
+            return addCalendarDays(day, intervalValue * 7);
         case "MONTHS":
-            return addMonths(baseDate, intervalValue);
+            return addCalendarMonths(day, intervalValue);
         case "YEARS":
-            return addYears(baseDate, intervalValue);
+            return addCalendarMonths(day, intervalValue * 12);
         default:
             return baseDate;
     }
@@ -89,10 +96,7 @@ export function formatMaintenanceInterval(
 }
 
 export function getMaintenanceDueSoonRange(baseDate = new Date()) {
-    const start = getTodayStart(baseDate);
-    const end = endOfDay(addDays(start, MAINTENANCE_DUE_SOON_DAYS));
-
-    return { start, end };
+    return calendarRange(baseDate, MAINTENANCE_DUE_SOON_DAYS);
 }
 
 export function getMaintenanceAttentionState(

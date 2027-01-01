@@ -1,3 +1,4 @@
+import { formatEventDate } from "@/lib/dates";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { Badge } from "@/components/ui/badge";
@@ -122,7 +123,7 @@ export default async function AllUsersPage() {
                                         )}
                                     </TableCell>
                                     <TableCell>
-                                        {new Date(user.createdAt).toLocaleDateString()}
+                                        {formatEventDate(user.createdAt)}
                                     </TableCell>
                                 </TableRow>
                             ))

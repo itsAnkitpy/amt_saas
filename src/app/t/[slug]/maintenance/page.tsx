@@ -1,3 +1,4 @@
+import { formatCalendarDate, formatDueDistance, formatEventDate } from "@/lib/dates";
 import Link from "next/link";
 import {
     AlertTriangleIcon,
@@ -11,7 +12,11 @@ import { Button } from "@/components/ui/button";
 import { MaintenanceJobActions } from "@/components/maintenance-job-actions";
 import { hasRole, requireTenantAccess } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { getMaintenanceDueSoonRange } from "@/lib/maintenance";
+import {
+    formatMaintenanceBanner,
+    getMaintenanceDueSoonRange,
+    getTenantMaintenanceAttentionSummary,
+} from "@/lib/maintenance";
 
 interface MaintenanceQueuePageProps {
     params: Promise<{ slug: string }>;
@@ -68,41 +73,16 @@ function formatInterval(value: number, unit: string) {
     return `Every ${value} ${label}${value === 1 ? "" : "s"}`;
 }
 
-function formatDate(value: Date | null) {
-    return value ? value.toLocaleDateString() : "—";
-}
-
-function formatDueDistance(value: Date) {
-    const dueDate = new Date(value);
-    const today = new Date();
-    dueDate.setHours(0, 0, 0, 0);
-    today.setHours(0, 0, 0, 0);
-
-    const dayDiff = Math.round(
-        (dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
-    );
-
-    if (dayDiff < 0) {
-        const days = Math.abs(dayDiff);
-        return `${days} day${days === 1 ? "" : "s"} overdue`;
-    }
-
-    if (dayDiff === 0) return "Due today";
-    if (dayDiff === 1) return "Due tomorrow";
-
-    return `Due in ${dayDiff} days`;
-}
-
 function getJobState(job: {
     status: string;
     dueAt: Date;
     startedAt: Date | null;
     completedAt: Date | null;
-}) {
+}, today: Date, dueSoon: Date) {
     if (job.status === "COMPLETED") {
         return {
             label: "Completed",
-            description: `Closed ${formatDate(job.completedAt)}`,
+            description: `Closed ${formatEventDate(job.completedAt)}`,
             icon: CheckCircle2Icon,
             badgeClass:
                 "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-300",
@@ -115,7 +95,7 @@ function getJobState(job: {
         return {
             label: "In progress",
             description: job.startedAt
-                ? `Started ${formatDate(job.startedAt)}`
+                ? `Started ${formatEventDate(job.startedAt)}`
                 : "Work has started",
             icon: PlayCircleIcon,
             badgeClass:
@@ -125,16 +105,10 @@ function getJobState(job: {
         };
     }
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const dueSoon = new Date(today);
-    dueSoon.setDate(today.getDate() + 7);
-    dueSoon.setHours(23, 59, 59, 999);
-
     if (job.dueAt < today) {
         return {
             label: "Overdue",
-            description: formatDueDistance(job.dueAt),
+            description: formatDueDistance(job.dueAt, today),
             icon: AlertTriangleIcon,
             badgeClass:
                 "border-red-200 bg-red-50 text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300",
@@ -146,7 +120,7 @@ function getJobState(job: {
     if (job.dueAt <= dueSoon) {
         return {
             label: "Due soon",
-            description: formatDueDistance(job.dueAt),
+            description: formatDueDistance(job.dueAt, today),
             icon: Clock3Icon,
             badgeClass:
                 "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300",
@@ -157,7 +131,7 @@ function getJobState(job: {
 
     return {
         label: "Open",
-        description: formatDueDistance(job.dueAt),
+        description: formatDueDistance(job.dueAt, today),
         icon: CalendarClockIcon,
         badgeClass:
             "border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300",
@@ -177,7 +151,8 @@ export default async function MaintenanceQueuePage({
             : "open";
     const { tenant, user } = await requireTenantAccess(slug);
     const canManageMaintenance = hasRole(user, "MANAGER");
-    const { start: todayStart, end: dueSoonEnd } = getMaintenanceDueSoonRange();
+    const now = new Date();
+    const { start: todayStart, end: dueSoonEnd } = getMaintenanceDueSoonRange(now);
 
     const baseWhere = {
         asset: {
@@ -187,23 +162,7 @@ export default async function MaintenanceQueuePage({
     } as const;
 
     const countsPromise = Promise.all([
-        db.maintenanceJob.count({
-            where: {
-                ...baseWhere,
-                status: "OPEN",
-                dueAt: { lt: todayStart },
-            },
-        }),
-        db.maintenanceJob.count({
-            where: {
-                ...baseWhere,
-                status: "OPEN",
-                dueAt: {
-                    gte: todayStart,
-                    lte: dueSoonEnd,
-                },
-            },
-        }),
+        getTenantMaintenanceAttentionSummary(tenant.id, now),
         db.maintenanceJob.count({
             where: {
                 ...baseWhere,
@@ -293,15 +252,14 @@ export default async function MaintenanceQueuePage({
         }),
     ]);
 
+    const [{ attentionCount, overdueCount, dueSoonCount }, inProgressCount, open, completed] = counts;
     const countMap: Record<MaintenanceFilter, number> = {
-        overdue: counts[0],
-        "due-soon": counts[1],
-        "in-progress": counts[2],
-        open: counts[3],
-        completed: counts[4],
+        overdue: overdueCount,
+        "due-soon": dueSoonCount,
+        "in-progress": inProgressCount,
+        open,
+        completed,
     };
-    const attentionCount =
-        countMap.overdue + countMap["due-soon"] + countMap["in-progress"];
 
     return (
         <div>
@@ -333,14 +291,12 @@ export default async function MaintenanceQueuePage({
                     )}
                     <div>
                         <p className="font-medium">
-                            {attentionCount > 0
-                                ? `${attentionCount} maintenance job${attentionCount === 1 ? "" : "s"} need attention`
-                                : "Maintenance queue is calm"}
+                            {formatMaintenanceBanner(attentionCount, inProgressCount)}
                         </p>
                         <p className="mt-1 text-sm opacity-80">
                             {attentionCount > 0
-                                ? "Handle overdue work first, then due-soon and in-progress jobs."
-                                : "No overdue, due-soon, or in-progress jobs right now."}
+                                ? "Handle overdue jobs first, then plan work due in the next 7 days."
+                                : "No open jobs are overdue or due in the next 7 days."}
                         </p>
                     </div>
                 </div>
@@ -397,7 +353,7 @@ export default async function MaintenanceQueuePage({
                 ) : (
                     <div className="divide-y">
                         {jobs.map((job) => {
-                            const jobState = getJobState(job);
+                            const jobState = getJobState(job, todayStart, dueSoonEnd);
                             const JobStateIcon = jobState.icon;
 
                             return (
@@ -432,7 +388,7 @@ export default async function MaintenanceQueuePage({
                                         </p>
 
                                         <div className="mt-2 grid gap-2 text-sm text-zinc-600 dark:text-zinc-300 md:grid-cols-2 xl:grid-cols-4">
-                                            <p>Due: {formatDate(job.dueAt)}</p>
+                                            <p>Due: {formatCalendarDate(job.dueAt)}</p>
                                             <p>
                                                 Schedule:{" "}
                                                 {formatInterval(

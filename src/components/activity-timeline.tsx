@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import {
+    HistoryIcon,
     PlusCircleIcon,
     PencilIcon,
     UserPlusIcon,
@@ -36,24 +37,24 @@ interface ActivityTimelineProps {
     tenantSlug: string;
 }
 
-const actionConfig: Record<string, { icon: typeof PlusCircleIcon; label: string; color: string }> = {
-    CREATED: { icon: PlusCircleIcon, label: getActivityActionLabel('CREATED'), color: 'text-green-600' },
-    UPDATED: { icon: PencilIcon, label: getActivityActionLabel('UPDATED'), color: 'text-blue-600' },
-    ASSIGNED: { icon: UserPlusIcon, label: getActivityActionLabel('ASSIGNED'), color: 'text-violet-600' },
-    UNASSIGNED: { icon: UserMinusIcon, label: getActivityActionLabel('UNASSIGNED'), color: 'text-orange-600' },
-    STATUS_CHANGED: { icon: RefreshCwIcon, label: getActivityActionLabel('STATUS_CHANGED'), color: 'text-yellow-600' },
-    DELETED: { icon: ArchiveIcon, label: getActivityActionLabel('DELETED'), color: 'text-orange-600' },
-    RESTORED: { icon: RotateCcwIcon, label: getActivityActionLabel('RESTORED'), color: 'text-green-600' },
-    IMAGE_ADDED: { icon: ImagePlusIcon, label: getActivityActionLabel('IMAGE_ADDED'), color: 'text-blue-500' },
-    IMAGE_REMOVED: { icon: ImageMinusIcon, label: getActivityActionLabel('IMAGE_REMOVED'), color: 'text-zinc-500' },
-    DOCUMENT_ADDED: { icon: FilePlusIcon, label: getActivityActionLabel('DOCUMENT_ADDED'), color: 'text-blue-500' },
-    DOCUMENT_REMOVED: { icon: FileMinusIcon, label: getActivityActionLabel('DOCUMENT_REMOVED'), color: 'text-zinc-500' },
-    MAINTENANCE_SCHEDULED: { icon: CalendarClockIcon, label: getActivityActionLabel('MAINTENANCE_SCHEDULED'), color: 'text-violet-600' },
-    MAINTENANCE_UPDATED: { icon: PencilIcon, label: getActivityActionLabel('MAINTENANCE_UPDATED'), color: 'text-blue-600' },
-    MAINTENANCE_DISABLED: { icon: BanIcon, label: getActivityActionLabel('MAINTENANCE_DISABLED'), color: 'text-zinc-500' },
-    MAINTENANCE_STARTED: { icon: PlayCircleIcon, label: getActivityActionLabel('MAINTENANCE_STARTED'), color: 'text-amber-600' },
-    MAINTENANCE_COMPLETED: { icon: CircleCheckBigIcon, label: getActivityActionLabel('MAINTENANCE_COMPLETED'), color: 'text-green-600' },
-    MAINTENANCE_CANCELLED: { icon: BanIcon, label: getActivityActionLabel('MAINTENANCE_CANCELLED'), color: 'text-red-600' },
+const actionConfig: Record<string, { icon: typeof PlusCircleIcon; color: string }> = {
+    CREATED: { icon: PlusCircleIcon, color: 'text-green-600' },
+    UPDATED: { icon: PencilIcon, color: 'text-blue-600' },
+    ASSIGNED: { icon: UserPlusIcon, color: 'text-violet-600' },
+    UNASSIGNED: { icon: UserMinusIcon, color: 'text-orange-600' },
+    STATUS_CHANGED: { icon: RefreshCwIcon, color: 'text-yellow-600' },
+    DELETED: { icon: ArchiveIcon, color: 'text-orange-600' },
+    RESTORED: { icon: RotateCcwIcon, color: 'text-green-600' },
+    IMAGE_ADDED: { icon: ImagePlusIcon, color: 'text-blue-500' },
+    IMAGE_REMOVED: { icon: ImageMinusIcon, color: 'text-zinc-500' },
+    DOCUMENT_ADDED: { icon: FilePlusIcon, color: 'text-blue-500' },
+    DOCUMENT_REMOVED: { icon: FileMinusIcon, color: 'text-zinc-500' },
+    MAINTENANCE_SCHEDULED: { icon: CalendarClockIcon, color: 'text-violet-600' },
+    MAINTENANCE_UPDATED: { icon: PencilIcon, color: 'text-blue-600' },
+    MAINTENANCE_DISABLED: { icon: BanIcon, color: 'text-zinc-500' },
+    MAINTENANCE_STARTED: { icon: PlayCircleIcon, color: 'text-amber-600' },
+    MAINTENANCE_COMPLETED: { icon: CircleCheckBigIcon, color: 'text-green-600' },
+    MAINTENANCE_CANCELLED: { icon: BanIcon, color: 'text-red-600' },
 };
 
 export function ActivityTimeline({ assetId, tenantSlug }: ActivityTimelineProps) {
@@ -123,32 +124,29 @@ export function ActivityTimeline({ assetId, tenantSlug }: ActivityTimelineProps)
 
     return (
         <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Activity</h3>
+            <h2 className="flex items-center gap-2 font-semibold tracking-tight">
+                <HistoryIcon className="size-4 text-muted-foreground" /> Activity
+            </h2>
 
             <div className="space-y-3">
                 {activities.map((activity) => {
                     const config = actionConfig[activity.action] || actionConfig.UPDATED;
                     const Icon = config.icon;
-                    const details = activity.details as Record<string, unknown> | null;
+                    const details = activity.details;
 
                     return (
                         <div key={activity.id} className="flex items-start gap-3">
                             <div className={`mt-0.5 ${config.color}`}>
-                                <Icon className="h-5 w-5" />
+                                <Icon className="size-4" />
                             </div>
                             <div className="flex-1 min-w-0">
                                 <p className="text-sm">
-                                    <span className="font-medium">
-                                        {details?.performedBy as string || 'System'}
-                                    </span>
+                                    <span className="font-medium">{getActivityActionLabel(activity.action, 'title')}</span>
                                     {' '}
-                                    {config.label}
-                                    {' '}
-                                    <span className="text-muted-foreground">
-                                        {formatActivityDetails(activity.action, details)}
-                                    </span>
+                                    <span className="text-muted-foreground">{formatActivityDetails(activity.action, details)}</span>
                                 </p>
-                                <p className="text-xs text-muted-foreground">
+                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                    {details?.performedBy as string || 'System'} · {' '}
                                     {formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true })}
                                 </p>
                             </div>

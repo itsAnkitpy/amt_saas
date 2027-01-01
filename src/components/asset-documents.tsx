@@ -7,10 +7,11 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { format } from 'date-fns';
+import { formatCalendarDate, formatEventDate } from '@/lib/dates';
 import { toast } from 'sonner';
-import { FileTextIcon, Loader2Icon, Trash2Icon, UploadIcon } from 'lucide-react';
+import { FileTextIcon, Loader2Icon, Trash2Icon, UploadIcon, PlusIcon, FolderOpenIcon, ArrowUpRightIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import {
     AlertDialog,
@@ -118,10 +119,10 @@ export function AssetDocumentsSection({ tenantSlug, assetId, canManage }: AssetD
     const [loadFailed, setLoadFailed] = useState(false);
     const [file, setFile] = useState<File | null>(null);
     const [documentType, setDocumentType] = useState<DocumentType>('CALIBRATION_CERTIFICATE');
+    const [adding, setAdding] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [pendingDelete, setPendingDelete] = useState<AssetDocumentRow | null>(null);
     const [deleting, setDeleting] = useState(false);
-    const fileInputRef = useRef<HTMLInputElement>(null);
     // Only the newest list request may update the list, so a slow older
     // response can't bring back a document that was just deleted.
     const latestRequestRef = useRef(0);
@@ -174,9 +175,7 @@ export function AssetDocumentsSection({ tenantSlug, assetId, canManage }: AssetD
         }
         toast.success('Document uploaded');
         setFile(null);
-        if (fileInputRef.current) {
-            fileInputRef.current.value = '';
-        }
+        setAdding(false);
     };
 
     const handleDelete = async () => {
@@ -200,110 +199,111 @@ export function AssetDocumentsSection({ tenantSlug, assetId, canManage }: AssetD
         }
     };
 
-    if (loading) {
-        return (
-            <div className="flex items-center justify-center py-6">
-                <Loader2Icon className="h-5 w-5 animate-spin text-zinc-400" />
-            </div>
-        );
-    }
-
     return (
-        <div className="space-y-5">
-            {loadFailed ? (
-                <p className="text-sm text-zinc-500">Documents couldn&apos;t be loaded right now.</p>
-            ) : documents.length === 0 ? (
-                <p className="text-sm text-zinc-500">
-                    No documents yet. Keep calibration certificates, service reports, invoices
-                    and manuals here as PDFs.
-                </p>
-            ) : (
-                <ul className="divide-y rounded-md border">
-                    {documents.map((doc) => (
-                        <li key={doc.id} className="flex items-center gap-3 p-3">
-                            <FileTextIcon className="h-5 w-5 shrink-0 text-red-500" />
-                            <div className="min-w-0 flex-1">
-                                <a
-                                    href={`/api/documents/${doc.id}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="block truncate text-sm font-medium text-violet-700 hover:underline dark:text-violet-400"
-                                >
-                                    {doc.fileName}
-                                </a>
-                                <p className="text-xs text-zinc-500">
-                                    {documentTypeLabel(doc.documentType)} · {formatFileSize(doc.size)} ·{' '}
-                                    {doc.uploadedByName}, {format(new Date(doc.createdAt), 'd MMM yyyy')}
-                                    {doc.maintenanceJob && (
-                                        <>
-                                            {' '}· for the service due{' '}
-                                            {format(new Date(doc.maintenanceJob.dueAt), 'd MMM yyyy')}
-                                        </>
-                                    )}
-                                </p>
+        <section className="min-w-0 rounded-xl border bg-card shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-5">
+                <h2 className="flex items-center gap-2 font-semibold tracking-tight">
+                    <FolderOpenIcon className="size-4 text-muted-foreground" /> Documents
+                    {!loading && !loadFailed && <span className="text-sm font-normal text-muted-foreground">({documents.length})</span>}
+                </h2>
+                {canManage && (
+                    <Dialog open={adding} onOpenChange={open => {
+                        if (uploading) return;
+                        setFile(null);
+                        setAdding(open);
+                    }}>
+                        <DialogTrigger asChild>
+                            <Button variant="outline" size="sm"><PlusIcon /> Add document</Button>
+                        </DialogTrigger>
+                        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+                            <DialogTitle>Add document</DialogTitle>
+                            <DialogDescription>PDF only, up to {formatFileSize(DOCUMENT_CONFIG.maxFileSize)}.</DialogDescription>
+                            <div className="min-w-0 space-y-2">
+                                <Label htmlFor={`document-file-${assetId}`}>PDF file</Label>
+                                <input
+                                    id={`document-file-${assetId}`}
+                                    type="file"
+                                    accept="application/pdf,.pdf"
+                                    onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+                                    className="block w-full min-w-0 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-zinc-100 file:px-3 file:py-2 file:text-sm dark:file:bg-zinc-800"
+                                />
                             </div>
+                            <div className="min-w-0 space-y-2">
+                                <Label htmlFor={`document-type-${assetId}`}>Type</Label>
+                                <select
+                                    id={`document-type-${assetId}`}
+                                    value={documentType}
+                                    onChange={(event) => {
+                                        const value = event.target.value;
+                                        if (isDocumentType(value)) setDocumentType(value);
+                                    }}
+                                    className={SELECT_CLASS}
+                                >
+                                    {DOCUMENT_TYPES.map((type) => (
+                                        <option key={type} value={type}>
+                                            {DOCUMENT_TYPE_LABELS[type]}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <Button type="button" onClick={handleUpload} disabled={uploading || !file}>
+                                {uploading ? (
+                                    <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
+                                ) : (
+                                    <UploadIcon className="mr-2 h-4 w-4" />
+                                )}
+                                Upload
+                            </Button>
+                        </DialogContent>
+                    </Dialog>
+                )}
+            </div>
+
+            {loading ? (
+                <Loader2Icon className="mx-auto my-6 size-5 animate-spin text-muted-foreground" aria-label="Loading documents" />
+            ) : loadFailed ? (
+                <p className="px-5 pb-5 text-sm text-muted-foreground">Documents couldn&apos;t be loaded. <button className="underline" onClick={fetchDocuments}>Try again</button></p>
+            ) : documents.length === 0 ? (
+                <p className="px-5 pb-5 text-sm text-muted-foreground">No documents attached.</p>
+            ) : (
+                <ul className="divide-y border-t">
+                    {documents.map(doc => (
+                        <li key={doc.id} className="flex items-center gap-2 px-4 py-3 sm:px-5">
+                            <a
+                                href={`/api/documents/${doc.id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="group flex min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:ring-2"
+                            >
+                                <span className="rounded-lg bg-red-50 p-2 text-red-600 dark:bg-red-950/50 dark:text-red-300"><FileTextIcon className="size-4" /></span>
+                                <div className="min-w-0">
+                                    <p className="flex items-center gap-1 text-sm font-medium group-hover:text-violet-600 dark:group-hover:text-violet-300">
+                                        {documentTypeLabel(doc.documentType)}
+                                        <ArrowUpRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                                        <span className="sr-only">Opens in a new tab</span>
+                                    </p>
+                                    <p className="mt-0.5 text-xs text-muted-foreground">{doc.fileName} · {formatFileSize(doc.size)}</p>
+                                    <p className="mt-0.5 text-xs text-muted-foreground">
+                                        Uploaded by {doc.uploadedByName} on {formatEventDate(doc.createdAt)}
+                                        {doc.maintenanceJob && <> · Service due {formatCalendarDate(doc.maintenanceJob.dueAt)}</>}
+                                    </p>
+                                </div>
+                            </a>
                             {canManage && (
                                 <Button
                                     type="button"
                                     variant="ghost"
-                                    size="sm"
+                                    size="icon"
+                                    className="text-muted-foreground hover:text-destructive"
                                     onClick={() => setPendingDelete(doc)}
                                     aria-label={`Delete ${doc.fileName}`}
                                 >
-                                    <Trash2Icon className="h-4 w-4" />
+                                    <Trash2Icon />
                                 </Button>
                             )}
                         </li>
                     ))}
                 </ul>
-            )}
-
-            {canManage && (
-                <div className="border-t pt-4">
-                    <h4 className="mb-3 text-sm font-medium">Add a document</h4>
-                    <div className="grid gap-3 sm:grid-cols-[1fr_220px_auto] sm:items-end">
-                        <div className="space-y-1">
-                            <Label htmlFor={`document-file-${assetId}`}>PDF file</Label>
-                            <input
-                                ref={fileInputRef}
-                                id={`document-file-${assetId}`}
-                                type="file"
-                                accept="application/pdf,.pdf"
-                                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-                                className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-zinc-100 file:px-3 file:py-2 file:text-sm dark:file:bg-zinc-800"
-                            />
-                        </div>
-                        <div className="space-y-1">
-                            <Label htmlFor={`document-type-${assetId}`}>Type</Label>
-                            <select
-                                id={`document-type-${assetId}`}
-                                value={documentType}
-                                onChange={(event) => {
-                                    const value = event.target.value;
-                                    if (isDocumentType(value)) setDocumentType(value);
-                                }}
-                                className={SELECT_CLASS}
-                            >
-                                {DOCUMENT_TYPES.map((type) => (
-                                    <option key={type} value={type}>
-                                        {DOCUMENT_TYPE_LABELS[type]}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <Button type="button" onClick={handleUpload} disabled={uploading || !file}>
-                            {uploading ? (
-                                <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
-                            ) : (
-                                <UploadIcon className="mr-2 h-4 w-4" />
-                            )}
-                            Upload
-                        </Button>
-                    </div>
-                    <p className="mt-2 text-xs text-zinc-500">
-                        PDF only, up to {formatFileSize(DOCUMENT_CONFIG.maxFileSize)}.
-                    </p>
-                </div>
             )}
 
             <AlertDialog
@@ -332,6 +332,6 @@ export function AssetDocumentsSection({ tenantSlug, assetId, canManage }: AssetD
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </div>
+        </section>
     );
 }

@@ -147,6 +147,14 @@ export function ImageUpload({ tenantSlug, assetId, onUploadComplete }: ImageUplo
         <div className="space-y-4">
             {/* Drop Zone */}
             <div
+                role="button"
+                tabIndex={0}
+                onKeyDown={event => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        fileInputRef.current?.click();
+                    }
+                }}
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}

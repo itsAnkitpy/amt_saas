@@ -1,3 +1,5 @@
+import { formatCalendarDate } from "./dates";
+
 const STATUS_LABELS: Record<string, string> = {
     AVAILABLE: "Available",
     ASSIGNED: "Assigned",
@@ -143,25 +145,22 @@ export function formatActivityDetails(
         case "CREATED":
             return asString(details.category) ? `in ${asString(details.category)}` : "";
         case "MAINTENANCE_SCHEDULED":
-        case "MAINTENANCE_UPDATED":
-            return asString(details.intervalLabel)
-                ? `(${asString(details.intervalLabel)}${
-                    asString(details.dueAt)
-                        ? `, next due ${new Date(asString(details.dueAt) as string).toLocaleDateString()}`
-                        : ""
-                })`
-                : "";
+        case "MAINTENANCE_UPDATED": {
+            const interval = asString(details.intervalLabel);
+            const due = asString(details.dueAt);
+            return interval ? `(${interval}${due ? `, next due ${formatCalendarDate(due)}` : ""})` : "";
+        }
         case "MAINTENANCE_DISABLED":
         case "MAINTENANCE_CANCELLED":
             return asString(details.reason) ? `(${asString(details.reason)})` : "";
-        case "MAINTENANCE_STARTED":
-            return asString(details.dueAt)
-                ? `(due ${new Date(asString(details.dueAt) as string).toLocaleDateString()})`
-                : "";
-        case "MAINTENANCE_COMPLETED":
-            return asString(details.nextDueAt)
-                ? `(next due ${new Date(asString(details.nextDueAt) as string).toLocaleDateString()})`
-                : "";
+        case "MAINTENANCE_STARTED": {
+            const due = asString(details.dueAt);
+            return due ? `(due ${formatCalendarDate(due)})` : "";
+        }
+        case "MAINTENANCE_COMPLETED": {
+            const next = asString(details.nextDueAt);
+            return next ? `(next due ${formatCalendarDate(next)})` : "";
+        }
         default:
             return "";
     }

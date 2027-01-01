@@ -5,22 +5,30 @@ import test from "node:test";
 const require = createRequire(import.meta.url);
 const {
     addMaintenanceInterval,
+    formatMaintenanceBanner,
     formatMaintenanceInterval,
     getMaintenanceAttentionState,
     getTenantMaintenanceAttentionSummary,
     getMaintenanceDueSoonRange,
 } = require("./maintenance.ts") as typeof import("./maintenance");
 
+test("the maintenance banner reports work in progress separately", () => {
+    assert.equal(formatMaintenanceBanner(8, 1), "8 jobs need attention · 1 in progress");
+    assert.equal(formatMaintenanceBanner(1, 0), "1 job needs attention");
+    assert.equal(formatMaintenanceBanner(0, 2), "No jobs need attention · 2 in progress");
+    assert.equal(formatMaintenanceBanner(0, 0), "No jobs need attention");
+});
+
 test("addMaintenanceInterval advances from the actual completion date", () => {
     const completedAt = new Date("2026-04-23T10:00:00.000Z");
 
     assert.equal(
         addMaintenanceInterval(completedAt, 3, "MONTHS").toISOString(),
-        "2026-07-23T10:00:00.000Z"
+        "2026-07-23T00:00:00.000Z"
     );
     assert.equal(
         addMaintenanceInterval(completedAt, 14, "DAYS").toISOString(),
-        "2026-05-07T10:00:00.000Z"
+        "2026-05-07T00:00:00.000Z"
     );
 });
 
@@ -29,17 +37,15 @@ test("getMaintenanceDueSoonRange covers today through the next 7 calendar days",
         new Date("2026-04-23T10:00:00.000Z")
     );
 
-    assert.equal(start.getFullYear(), 2026);
-    assert.equal(start.getMonth(), 3);
-    assert.equal(start.getDate(), 23);
-    assert.equal(start.getHours(), 0);
-    assert.equal(start.getMinutes(), 0);
+    assert.equal(start.toISOString(), "2026-04-23T00:00:00.000Z");
+    assert.equal(end.toISOString(), "2026-04-30T23:59:59.999Z");
+});
 
-    assert.equal(end.getFullYear(), 2026);
-    assert.equal(end.getMonth(), 3);
-    assert.equal(end.getDate(), 30);
-    assert.equal(end.getHours(), 23);
-    assert.equal(end.getMinutes(), 59);
+test("recurrence uses the completion day in India and clamps at month end", () => {
+    const completed = new Date("2028-01-30T18:36:00Z");
+    assert.equal(addMaintenanceInterval(completed, 1, "MONTHS").toISOString(), "2028-02-29T00:00:00.000Z");
+    assert.equal(addMaintenanceInterval(completed, 1, "WEEKS").toISOString(), "2028-02-07T00:00:00.000Z");
+    assert.equal(addMaintenanceInterval(new Date("2028-02-29"), 1, "YEARS").toISOString(), "2029-02-28T00:00:00.000Z");
 });
 
 test("formatMaintenanceInterval returns a readable label", () => {

@@ -1,3 +1,4 @@
+import { formatEventDate } from "@/lib/dates";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { Button } from "@/components/ui/button";
@@ -95,7 +96,7 @@ export default async function TenantsListPage() {
                                         {tenant._count.assets}
                                     </TableCell>
                                     <TableCell>
-                                        {new Date(tenant.createdAt).toLocaleDateString()}
+                                        {formatEventDate(tenant.createdAt)}
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <Link href={`/admin/tenants/${tenant.id}`}>

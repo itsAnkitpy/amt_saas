@@ -10,7 +10,7 @@ import { ActionCenterCard } from "@/components/dashboard/action-center-card";
 import { QuickActionTile } from "@/components/dashboard/quick-action-tile";
 import { GettingStartedCard, SampleDataBanner } from "@/components/dashboard/sample-data-card";
 import { countSampleAssets } from "@/lib/sample-data";
-import { addDays } from "date-fns";
+import { getWarrantyRange } from "@/lib/dates";
 import Link from "next/link";
 import {
     AlertOctagon,
@@ -73,7 +73,7 @@ export default async function TenantDashboardPage({
     const { user, tenant } = await requireTenantAccess(slug);
 
     const now = new Date();
-    const thirtyDaysFromNow = addDays(now, 30);
+    const { start: today, end: warrantyEnd } = getWarrantyRange(now);
 
     // Get all stats and chart data in parallel for performance
     const [
@@ -131,8 +131,8 @@ export default async function TenantDashboardPage({
                 tenantId: tenant.id,
                 archivedAt: null,
                 warrantyEnd: {
-                    gte: now,
-                    lte: thirtyDaysFromNow,
+                    gte: today,
+                    lte: warrantyEnd,
                 },
             },
             select: {
@@ -148,7 +148,7 @@ export default async function TenantDashboardPage({
                 tenantId: tenant.id,
                 archivedAt: null,
                 warrantyEnd: {
-                    lt: now,
+                    lt: today,
                 },
             },
             select: {

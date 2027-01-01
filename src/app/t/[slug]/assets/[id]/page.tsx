@@ -1,3 +1,4 @@
+import { formatCalendarDate, formatDueDistance, formatEventDate, getTodayStart } from "@/lib/dates";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -8,11 +9,18 @@ import { DynamicDisplay, FieldDefinition } from "@/components/dynamic-form";
 import { AssetQRCode } from "@/components/asset-qr-code";
 import { PrintLabelButton } from "@/components/print-label";
 import {
+    type LucideIcon,
     ArrowLeftIcon,
     PencilIcon,
-    ImageIcon,
-    FileTextIcon,
+    MapPinIcon,
+    UserRoundIcon,
+    ShieldCheckIcon,
+    CalendarClockIcon,
+    QrCodeIcon,
+    ClipboardListIcon,
+    UsersIcon,
 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AssignmentModal } from "./assignment-modal";
 import { AssetImagesSection } from "./asset-images-section";
 import { AssetDocumentsSection } from "@/components/asset-documents";
@@ -30,22 +38,34 @@ interface AssetDetailPageProps {
 }
 
 const statusColors: Record<string, string> = {
-    AVAILABLE: "bg-green-100 text-green-800",
-    ASSIGNED: "bg-blue-100 text-blue-800",
-    MAINTENANCE: "bg-yellow-100 text-yellow-800",
-    RETIRED: "bg-zinc-100 text-zinc-800",
+    AVAILABLE: "bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-200",
+    ASSIGNED: "bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200",
+    MAINTENANCE: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-200",
+    RETIRED: "bg-zinc-100 text-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-200",
 };
 
 const conditionColors: Record<string, string> = {
-    EXCELLENT: "bg-green-100 text-green-800",
-    GOOD: "bg-blue-100 text-blue-800",
-    FAIR: "bg-yellow-100 text-yellow-800",
-    POOR: "bg-red-100 text-red-800",
+    EXCELLENT: "bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-200",
+    GOOD: "text-foreground",
+    FAIR: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-200",
+    POOR: "bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-200",
 };
 
-/**
- * Asset Detail Page
- */
+function AssetFact({ icon: Icon, label, children }: {
+    icon: LucideIcon;
+    label: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="min-w-0 bg-card p-3 sm:px-6 sm:py-4">
+            <dt className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Icon className="size-4 shrink-0" /> {label}
+            </dt>
+            <dd className="mt-1.5 font-medium">{children}</dd>
+        </div>
+    );
+}
+
 export default async function AssetDetailPage({ params }: AssetDetailPageProps) {
     const { slug, id } = await params;
     const { tenant, user } = await requireTenantAccess(slug);
@@ -76,185 +96,124 @@ export default async function AssetDetailPage({ params }: AssetDetailPageProps) 
     }
 
     const fieldSchema = asset.category.fieldSchema as unknown as FieldDefinition[];
-    const customFields = asset.customFields as unknown as Record<string, unknown>;
+    const customFields = (asset.customFields ?? {}) as Record<string, unknown>;
     const canManageAssets = hasRole(user, "MANAGER");
     const isArchived = Boolean(asset.archivedAt);
     const canManageCurrentAsset = canManageAssets && !isArchived;
     const canRestoreCurrentAsset = canManageAssets && isArchived;
-    const users = canManageCurrentAsset
+    const users = canManageCurrentAsset && asset.status === "AVAILABLE"
         ? await db.user.findMany({
             where: { tenantId: tenant.id, isActive: true },
+            select: { id: true, firstName: true, lastName: true, email: true },
             orderBy: { firstName: "asc" },
         })
         : [];
-    const currentOpenMaintenanceJob =
-        asset.maintenanceJobs.find((job) => job.status === "OPEN") ?? null;
-    const maintenanceAttention = getMaintenanceAttentionState(
-        currentOpenMaintenanceJob
-            ? {
-                status: currentOpenMaintenanceJob.status,
-                dueAt: currentOpenMaintenanceJob.dueAt,
-            }
-            : null
-    );
+    const currentJob =
+        asset.maintenanceJobs.find((job) => job.status === "OPEN" || job.status === "IN_PROGRESS") ?? null;
+    const now = new Date();
+    const today = getTodayStart(now);
+    const maintenanceAttention = getMaintenanceAttentionState(currentJob, now);
+    const owner = asset.assignedTo;
+    const expired = asset.warrantyEnd && asset.warrantyEnd < today;
+    const panel = "min-w-0 rounded-xl border bg-card shadow-xs";
+    const heading = "flex items-center gap-2 text-base font-semibold tracking-tight";
 
     return (
-        <div className="mx-auto max-w-4xl">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                    <Link href={`/t/${slug}/assets`}>
-                        <Button variant="ghost" size="sm">
-                            <ArrowLeftIcon className="mr-2 h-4 w-4" />
-                            Assets
+        <div className="-mx-2 -mt-2 max-w-6xl space-y-4 [overflow-wrap:anywhere] sm:mx-auto sm:mt-0 sm:space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <Link href={`/t/${slug}/assets`} aria-label="Back to assets" className="inline-flex min-h-9 min-w-8 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
+                    <ArrowLeftIcon className="size-4" /> <span className="max-[360px]:hidden">Assets</span>
+                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                    <Dialog>
+                        <DialogTrigger asChild>
+                            <Button size="sm" variant="outline" aria-label="View QR label">
+                                <QrCodeIcon /><span className="hidden sm:inline">QR label</span>
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent className="max-h-[90dvh] overflow-y-auto text-center sm:max-w-sm">
+                            <DialogTitle className="mt-3 [overflow-wrap:anywhere]">{asset.name}</DialogTitle>
+                            <DialogDescription>Scan with AssetLane to open this record.</DialogDescription>
+                            <div className="mx-auto"><AssetQRCode assetId={id} size={184} /></div>
+                            <div className="space-y-1 font-mono [overflow-wrap:anywhere]">
+                                {asset.assetTag && <p className="text-sm font-medium">{asset.assetTag}</p>}
+                                <p className="text-xs text-muted-foreground">ID {id}</p>
+                            </div>
+                            <PrintLabelButton asset={{ id, name: asset.name, serialNumber: asset.serialNumber, assetTag: asset.assetTag }} tenantName={tenant.name} />
+                        </DialogContent>
+                    </Dialog>
+                    {canManageCurrentAsset && asset.status === "AVAILABLE" && (
+                        <AssignmentModal assetId={id} tenantSlug={slug} users={users} />
+                    )}
+                    {canManageCurrentAsset && asset.status === "ASSIGNED" && (
+                        <UnassignAssetButton assetId={id} tenantSlug={slug} />
+                    )}
+                    {canRestoreCurrentAsset && <RestoreAssetButton assetId={id} tenantSlug={slug} />}
+                    {canManageCurrentAsset && (
+                        <Button asChild size="sm">
+                            <Link href={`/t/${slug}/assets/${id}/edit`}><PencilIcon /> Edit</Link>
                         </Button>
-                    </Link>
-                    <div>
-                        <h2 className="text-2xl font-bold">{asset.name}</h2>
-                        <div className="mt-1 flex items-center gap-2">
-                            <Badge variant="outline">{asset.category.name}</Badge>
-                            <Badge className={statusColors[asset.status]}>{asset.status}</Badge>
-                            <Badge className={conditionColors[asset.condition]}>
-                                {asset.condition}
+                    )}
+                </div>
+            </div>
+
+            {isArchived && (
+                <p className="rounded-lg border bg-muted px-4 py-3 text-sm">
+                    Archived on {formatEventDate(asset.archivedAt)}. This record is read-only.
+                </p>
+            )}
+
+            <header className={panel}>
+                <div className="flex items-center gap-3 p-4 sm:gap-6 sm:p-6">
+                    <AssetImagesSection key={id} assetId={id} tenantSlug={slug} isAdmin={canManageCurrentAsset} />
+                    <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                            {asset.assetTag && (
+                                <span className="font-mono font-semibold text-violet-700 dark:text-violet-300">
+                                    <span className="sr-only">Asset tag </span>{asset.assetTag}
+                                </span>
+                            )}
+                            <span>{asset.category.name}</span>
+                        </div>
+                        <h1 className="mt-1 text-xl font-semibold leading-tight tracking-tight sm:text-3xl">{asset.name}</h1>
+                        <div className="mt-3 flex flex-wrap items-center gap-1.5 sm:gap-2">
+                            <Badge className={statusColors[asset.status]}>
+                                <span className="size-1.5 rounded-full bg-current" />
+                                <span className="capitalize">{asset.status.toLowerCase()}</span>
                             </Badge>
-                            {isArchived && (
-                                <Badge variant="outline">Archived</Badge>
+                            <Badge variant="outline" className={conditionColors[asset.condition]}>
+                                <span className="first-letter:uppercase">{asset.condition.toLowerCase()} condition</span>
+                            </Badge>
+                            {isArchived && <Badge variant="outline">Archived</Badge>}
+                            {asset.serialNumber && (
+                                <span className="text-xs text-muted-foreground sm:ml-2">S/N <span className="font-mono">{asset.serialNumber}</span></span>
                             )}
                         </div>
                     </div>
                 </div>
-
-                {(canManageCurrentAsset || canRestoreCurrentAsset) && (
-                    <div className="flex gap-2">
-                        {canManageCurrentAsset && asset.status === "AVAILABLE" ? (
-                            <AssignmentModal
-                                assetId={asset.id}
-                                tenantSlug={slug}
-                                users={users}
-                            />
-                        ) : canManageCurrentAsset && asset.status === "ASSIGNED" ? (
-                            <UnassignAssetButton assetId={id} tenantSlug={slug} />
-                        ) : canRestoreCurrentAsset ? (
-                            <RestoreAssetButton assetId={id} tenantSlug={slug} />
-                        ) : null}
-                        {canManageCurrentAsset && (
-                            <Link href={`/t/${slug}/assets/${id}/edit`}>
-                                <Button variant="outline" size="sm">
-                                    <PencilIcon className="mr-2 h-4 w-4" />
-                                    Edit
-                                </Button>
-                            </Link>
+                <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-b-xl border-t bg-border text-sm lg:grid-cols-4">
+                    <AssetFact icon={MapPinIcon} label="Location">{asset.location || "Not recorded"}</AssetFact>
+                    <AssetFact icon={UserRoundIcon} label="Assigned to">
+                        {owner ? <>{owner.firstName} {owner.lastName}</> : "Unassigned"}
+                    </AssetFact>
+                    <AssetFact icon={ShieldCheckIcon} label="Warranty">
+                        {asset.warrantyEnd ? `${expired ? "Expired" : "Until"} ${formatCalendarDate(asset.warrantyEnd)}` : "Not recorded"}
+                    </AssetFact>
+                    <AssetFact icon={CalendarClockIcon} label="Next maintenance">
+                        <a href="#maintenance" className="underline-offset-4 hover:underline">
+                            {currentJob ? formatCalendarDate(currentJob.dueAt) : "Not scheduled"}
+                        </a>
+                        {currentJob && (
+                            <span className={`mt-0.5 block text-xs ${maintenanceAttention === "overdue" ? "text-red-700 dark:text-red-400" : "text-muted-foreground"}`}>
+                                {currentJob.status === "IN_PROGRESS" ? "In progress" : formatDueDistance(currentJob.dueAt, today)}
+                            </span>
                         )}
-                    </div>
-                )}
-            </div>
+                    </AssetFact>
+                </dl>
+            </header>
 
-            {/* Asset Images - At the top for visual identification */}
-            <div className="mt-6 rounded-lg border bg-white p-6 dark:bg-zinc-950">
-                <h3 className="mb-4 font-semibold flex items-center gap-2">
-                    <ImageIcon className="h-5 w-5" />
-                    Asset Images
-                </h3>
-                <AssetImagesSection
-                    tenantSlug={slug}
-                    assetId={asset.id}
-                    isAdmin={canManageCurrentAsset}
-                />
-            </div>
-
-            {/* Documents - calibration certificates, service reports, invoices */}
-            <div className="mt-6 rounded-lg border bg-white p-6 dark:bg-zinc-950">
-                <h3 className="mb-4 font-semibold flex items-center gap-2">
-                    <FileTextIcon className="h-5 w-5" />
-                    Documents
-                </h3>
-                <AssetDocumentsSection
-                    tenantSlug={slug}
-                    assetId={asset.id}
-                    canManage={canManageCurrentAsset}
-                />
-            </div>
-
-            {isArchived && (
-                <div className="mt-6 rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-                    This asset is archived and read-only in the normal app flow.
-                    {asset.archivedAt && (
-                        <> Archived on {new Date(asset.archivedAt).toLocaleDateString()}.</>
-                    )}
-                    {canRestoreCurrentAsset && (
-                        <span className="block mt-2">
-                            Restore it to return the asset to active inventory as available.
-                        </span>
-                    )}
-                </div>
-            )}
-
-            {/* Main Content Grid */}
-            <div className="mt-6 grid gap-6 lg:grid-cols-3">
-                {/* Left Column - Details */}
-                <div className="space-y-6 lg:col-span-2">
-                    {/* Basic Info */}
-                    <div className="rounded-lg border bg-white p-6 dark:bg-zinc-950">
-                        <h3 className="mb-4 font-semibold">Basic Information</h3>
-                        <div className="grid gap-4 md:grid-cols-2">
-                            <div>
-                                <p className="text-sm text-zinc-500">Serial Number</p>
-                                <p className="font-medium">{asset.serialNumber || "—"}</p>
-                            </div>
-                            <div>
-                                <p className="text-sm text-zinc-500">Asset Tag</p>
-                                <p className="font-medium">{asset.assetTag || "—"}</p>
-                            </div>
-                            <div>
-                                <p className="text-sm text-zinc-500">Location</p>
-                                <p className="font-medium">{asset.location || "—"}</p>
-                            </div>
-                            <div>
-                                <p className="text-sm text-zinc-500">Category</p>
-                                <p className="font-medium">{asset.category.name}</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Custom Fields */}
-                    {fieldSchema.length > 0 && (
-                        <div className="rounded-lg border bg-white p-6 dark:bg-zinc-950">
-                            <h3 className="mb-4 font-semibold">{asset.category.name} Details</h3>
-                            <DynamicDisplay fields={fieldSchema} values={customFields} />
-                        </div>
-                    )}
-
-                    {/* Purchase Info */}
-                    <div className="rounded-lg border bg-white p-6 dark:bg-zinc-950">
-                        <h3 className="mb-4 font-semibold">Purchase Information</h3>
-                        <div className="grid gap-4 md:grid-cols-3">
-                            <div>
-                                <p className="text-sm text-zinc-500">Purchase Price</p>
-                                <p className="font-medium">
-                                    {asset.purchasePrice
-                                        ? `₹${Number(asset.purchasePrice).toLocaleString()}`
-                                        : "—"}
-                                </p>
-                            </div>
-                            <div>
-                                <p className="text-sm text-zinc-500">Purchase Date</p>
-                                <p className="font-medium">
-                                    {asset.purchaseDate
-                                        ? new Date(asset.purchaseDate).toLocaleDateString()
-                                        : "—"}
-                                </p>
-                            </div>
-                            <div>
-                                <p className="text-sm text-zinc-500">Warranty Until</p>
-                                <p className="font-medium">
-                                    {asset.warrantyEnd
-                                        ? new Date(asset.warrantyEnd).toLocaleDateString()
-                                        : "—"}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
+            <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
+                <div className="min-w-0 space-y-5">
                     <AssetMaintenanceCard
                         tenantSlug={slug}
                         assetId={asset.id}
@@ -288,120 +247,65 @@ export default async function AssetDetailPage({ params }: AssetDetailPageProps) 
                         attentionState={maintenanceAttention}
                     />
 
-                    {/* Notes */}
-                    {asset.notes && (
-                        <div className="rounded-lg border bg-white p-6 dark:bg-zinc-950">
-                            <h3 className="mb-4 font-semibold">Notes</h3>
-                            <p className="text-zinc-600 whitespace-pre-wrap">{asset.notes}</p>
-                        </div>
-                    )}
+                    <AssetDocumentsSection key={id} assetId={id} tenantSlug={slug} canManage={canManageCurrentAsset} />
                 </div>
 
-                {/* Right Column - Assignment */}
-                <div className="space-y-6">
-                    {/* Current Assignee */}
-                    <div className="rounded-lg border bg-white p-6 dark:bg-zinc-950">
-                        <h3 className="mb-4 font-semibold">Current Assignee</h3>
-                        {asset.assignedTo ? (
-                            <div className="flex items-center gap-3">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-100 text-violet-600">
-                                    {asset.assignedTo.firstName[0]}
-                                </div>
-                                <div>
-                                    <p className="font-medium">
-                                        {asset.assignedTo.firstName} {asset.assignedTo.lastName}
+                <div className="min-w-0 space-y-5">
+                    <section className={`${panel} space-y-4 p-4 sm:p-5`}>
+                        <h2 className={heading}><ClipboardListIcon className="size-4 text-muted-foreground" /> Asset details</h2>
+                        <dl className="grid grid-cols-2 gap-4 text-sm">
+                            <div>
+                                <dt className="text-muted-foreground">Purchase price</dt>
+                                <dd className="mt-1 font-medium">
+                                    {asset.purchasePrice != null ? `₹${Number(asset.purchasePrice).toLocaleString("en-IN")}` : "—"}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt className="text-muted-foreground">Purchased</dt>
+                                <dd className="mt-1 font-medium">{asset.purchaseDate ? formatCalendarDate(asset.purchaseDate) : "—"}</dd>
+                            </div>
+                        </dl>
+                        {fieldSchema.length > 0 && (
+                            <div className="border-t pt-4 text-sm">
+                                <DynamicDisplay fields={fieldSchema} values={customFields} />
+                            </div>
+                        )}
+                        {asset.notes && (
+                            <div className="border-t pt-4 text-sm">
+                                <h3 className="mb-1 font-medium">Notes</h3>
+                                <p className="whitespace-pre-wrap">{asset.notes}</p>
+                            </div>
+                        )}
+                    </section>
+
+                    <section className={`${panel} p-4 sm:p-5`}>
+                        <h2 className={heading}><UsersIcon className="size-4 text-muted-foreground" /> Assignment history</h2>
+                        {owner && <a href={`mailto:${owner.email}`} className="mt-3 inline-block text-sm text-violet-700 hover:underline dark:text-violet-300">{owner.email}</a>}
+                        {!asset.assignments.length && <p className="mt-3 text-sm text-muted-foreground">No assignments recorded.</p>}
+                        <ol className="divide-y text-sm">
+                            {asset.assignments.map(assignment => (
+                                <li key={assignment.id} className="py-3 last:pb-0">
+                                    <p className="font-medium">{assignment.user.firstName} {assignment.user.lastName}</p>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        {formatEventDate(assignment.assignedAt)} – {assignment.returnedAt ? formatEventDate(assignment.returnedAt) : "Present"}
                                     </p>
-                                    <p className="text-sm text-zinc-500">{asset.assignedTo.email}</p>
-                                </div>
-                            </div>
-                        ) : (
-                            <p className="text-zinc-500">Not assigned</p>
-                        )}
-                    </div>
-
-                    {/* Assignment History */}
-                    <div className="rounded-lg border bg-white p-6 dark:bg-zinc-950">
-                        <h3 className="mb-4 font-semibold">Assignment History</h3>
-                        {asset.assignments.length === 0 ? (
-                            <p className="text-sm text-zinc-500">No assignment history</p>
-                        ) : (
-                            <div className="space-y-4">
-                                {asset.assignments.map((assignment) => (
-                                    <div
-                                        key={assignment.id}
-                                        className="border-l-2 border-violet-200 pl-4"
-                                    >
-                                        <p className="font-medium">
-                                            {assignment.user.firstName} {assignment.user.lastName}
-                                        </p>
-                                        <p className="text-sm text-zinc-500">
-                                            {new Date(assignment.assignedAt).toLocaleDateString()}
-                                            {assignment.returnedAt && (
-                                                <> → {new Date(assignment.returnedAt).toLocaleDateString()}</>
-                                            )}
-                                        </p>
-                                        {assignment.notes && (
-                                            <p className="mt-1 text-sm text-zinc-600">
-                                                {assignment.notes}
-                                            </p>
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Activity Log */}
-                    <div className="rounded-lg border bg-white p-6 dark:bg-zinc-950">
+                                    {assignment.notes && <p className="mt-1 whitespace-pre-wrap">{assignment.notes}</p>}
+                                </li>
+                            ))}
+                        </ol>
+                    </section>
+                    <div className={`${panel} p-4 sm:p-5`}>
                         <ActivityTimeline assetId={id} tenantSlug={slug} />
                     </div>
-
-                    {/* Meta */}
-                    <div className="rounded-lg border bg-zinc-50 p-4 text-sm dark:bg-zinc-900">
-                        <p className="text-zinc-500">
-                            Created: {new Date(asset.createdAt).toLocaleDateString()}
-                        </p>
-                        <p className="text-zinc-500">
-                            Updated: {new Date(asset.updatedAt).toLocaleDateString()}
-                        </p>
-                        {asset.archivedAt && (
-                            <p className="text-zinc-500">
-                                Archived: {new Date(asset.archivedAt).toLocaleDateString()}
-                            </p>
-                        )}
-                    </div>
-
-                    {/* QR Code */}
-                    <div className="rounded-lg border bg-white p-6 dark:bg-zinc-950">
-                        <h3 className="mb-4 font-semibold">Asset QR Code</h3>
-                        <div className="flex flex-col items-center">
-                            <AssetQRCode assetId={asset.id} size={120} />
-                            <p className="mt-3 text-xs text-zinc-500 text-center">
-                                Scan to view this asset
-                            </p>
-                            <p className="mt-1 text-xs text-zinc-400 font-mono">
-                                {asset.id}
-                            </p>
-                            <div className="mt-4">
-                                <PrintLabelButton
-                                    asset={{
-                                        id: asset.id,
-                                        name: asset.name,
-                                        serialNumber: asset.serialNumber,
-                                        assetTag: asset.assetTag,
-                                    }}
-                                    tenantName={tenant.name}
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Delete */}
                     {canManageCurrentAsset && !asset.assignedToId && (
                         <ArchiveAssetButton assetId={id} tenantSlug={slug} />
                     )}
                 </div>
             </div>
+            <footer className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
+                <span>Created {formatEventDate(asset.createdAt)}</span>
+                <span>Updated {formatEventDate(asset.updatedAt)}</span>
+            </footer>
         </div>
     );
 }

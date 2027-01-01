@@ -1,6 +1,6 @@
 import { AlertTriangle, AlertOctagon, Calendar, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { formatDistanceToNow } from 'date-fns';
+import { formatCalendarDate } from '@/lib/dates';
 
 interface WarrantyAsset {
     id: string;
@@ -67,7 +67,7 @@ export function WarrantyAlert({ expiringAssets, expiredAssets, tenantSlug }: War
                                         {asset.name}
                                     </p>
                                     <p className="text-xs text-red-600 dark:text-red-400">
-                                        Expired {formatDistanceToNow(new Date(asset.warrantyEnd), { addSuffix: true })}
+                                        Expired {formatCalendarDate(asset.warrantyEnd)}
                                     </p>
                                 </div>
                                 <ChevronRight className="h-4 w-4 text-red-400" />
@@ -107,7 +107,7 @@ export function WarrantyAlert({ expiringAssets, expiredAssets, tenantSlug }: War
                                         {asset.name}
                                     </p>
                                     <p className="text-xs text-zinc-500">
-                                        Expires {formatDistanceToNow(new Date(asset.warrantyEnd), { addSuffix: true })}
+                                        Expires {formatCalendarDate(asset.warrantyEnd)}
                                     </p>
                                 </div>
                                 <ChevronRight className="h-4 w-4 text-zinc-400" />

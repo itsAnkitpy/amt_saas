@@ -7,9 +7,10 @@
  */
 
 import { useState } from 'react';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { Star, Trash2, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Star, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export interface GalleryImage {
     id: string;
@@ -50,10 +51,6 @@ export function ImageGallery({
     const openLightbox = (index: number) => {
         setCurrentIndex(index);
         setLightboxOpen(true);
-    };
-
-    const closeLightbox = () => {
-        setLightboxOpen(false);
     };
 
     const nextImage = () => {
@@ -111,43 +108,42 @@ export function ImageGallery({
                 {images.map((image, index) => (
                     <div
                         key={image.id}
-                        className="relative group aspect-square rounded-lg overflow-hidden bg-zinc-100 dark:bg-zinc-800 cursor-pointer"
-                        onClick={() => openLightbox(index)}
+                        className="relative aspect-square rounded-lg overflow-hidden bg-zinc-100 dark:bg-zinc-800"
                     >
-                        {/* Thumbnail */}
-                        <Image
-                            src={`/api/images/${image.id}/thumb`}
-                            alt={image.fileName}
-                            fill
-                            unoptimized
-                            sizes="(max-width: 768px) 50vw, 25vw"
-                            className="object-cover"
-                            onError={(e) => {
-                                // Show placeholder on error
-                                e.currentTarget.style.display = 'none';
-                                const placeholder = e.currentTarget.parentElement?.querySelector('.placeholder');
-                                if (placeholder) placeholder.classList.remove('hidden');
-                            }}
-                        />
-                        {/* Placeholder for broken images */}
-                        <div className="placeholder hidden absolute inset-0 flex items-center justify-center text-zinc-400">
-                            <Star className="h-8 w-8" />
-                        </div>
-
+                        <button type="button" className="absolute inset-0 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2" onClick={() => openLightbox(index)} aria-label={`Enlarge ${image.fileName}`}>
+                            <Image
+                                src={`/api/images/${image.id}/thumb`}
+                                alt={image.fileName}
+                                fill
+                                unoptimized
+                                sizes="(max-width: 768px) 50vw, 25vw"
+                                className="object-cover"
+                                onError={(e) => {
+                                    // Show placeholder on error
+                                    e.currentTarget.style.display = 'none';
+                                    const placeholder = e.currentTarget.parentElement?.querySelector('.placeholder');
+                                    if (placeholder) placeholder.classList.remove('hidden');
+                                }}
+                            />
+                            {/* Placeholder for broken images */}
+                            <span className="placeholder hidden absolute inset-0 flex items-center justify-center text-zinc-400">
+                                <Star className="h-8 w-8" />
+                            </span>
+                        </button>
                         {/* Primary Badge */}
                         {image.isPrimary && (
-                            <div className="absolute top-2 left-2 bg-yellow-500 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
+                            <div className="pointer-events-none absolute top-2 left-2 bg-zinc-900/80 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
                                 <Star className="h-3 w-3 fill-current" />
                                 Primary
                             </div>
                         )}
 
-                        {/* Edit Controls - Only show on hover for admins */}
                         {editable && (
-                            <div className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                            <div className="absolute bottom-2 right-2 flex gap-1">
                                 {!image.isPrimary && (
                                     <Button
                                         size="sm"
+                                        aria-label="Set as primary image"
                                         variant="secondary"
                                         className="h-8 w-8 p-0"
                                         onClick={(e) => { e.stopPropagation(); handleSetPrimary(image.id); }}
@@ -158,6 +154,7 @@ export function ImageGallery({
                                 )}
                                 <Button
                                     size="sm"
+                                    aria-label="Delete image"
                                     variant="destructive"
                                     className="h-8 w-8 p-0"
                                     onClick={(e) => { e.stopPropagation(); handleDelete(image.id); }}
@@ -171,63 +168,23 @@ export function ImageGallery({
                 ))}
             </div>
 
-            {/* Lightbox */}
-            {lightboxOpen && (
-                <div
-                    className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center"
-                    onClick={closeLightbox}
-                >
-                    {/* Close Button */}
-                    <button
-                        className="absolute top-4 right-4 text-white hover:text-gray-300 z-10"
-                        onClick={closeLightbox}
-                    >
-                        <X className="h-8 w-8" />
-                    </button>
-
-                    {/* Navigation */}
-                    {images.length > 1 && (
-                        <>
-                            <button
-                                className="absolute left-4 text-white hover:text-gray-300 z-10"
-                                onClick={(e) => { e.stopPropagation(); prevImage(); }}
-                            >
-                                <ChevronLeft className="h-10 w-10" />
-                            </button>
-                            <button
-                                className="absolute right-4 text-white hover:text-gray-300 z-10"
-                                onClick={(e) => { e.stopPropagation(); nextImage(); }}
-                            >
-                                <ChevronRight className="h-10 w-10" />
-                            </button>
-                        </>
+            <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
+                <DialogContent aria-describedby={undefined} className="max-h-[95dvh] overflow-y-auto sm:max-w-[94vw]">
+                    <DialogTitle className="truncate pr-6">{images[currentIndex]?.fileName}</DialogTitle>
+                    {lightboxOpen && images[currentIndex] && (
+                        <div className="relative h-[70dvh]">
+                            <Image src={`/api/images/${images[currentIndex].id}`} alt={images[currentIndex].fileName} fill unoptimized className="object-contain" />
+                        </div>
                     )}
-
-                    {/* Image */}
-                    <div
-                        className="relative h-[90vh] w-[90vw]"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <Image
-                            src={`/api/images/${images[currentIndex].id}`}
-                            alt={images[currentIndex].fileName}
-                            fill
-                            unoptimized
-                            sizes="90vw"
-                            className="object-contain"
-                            onError={(e) => {
-                                // Show error message for broken images in lightbox
-                                e.currentTarget.style.display = 'none';
-                            }}
-                        />
-                    </div>
-
-                    {/* Counter */}
-                    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-white text-sm">
-                        {currentIndex + 1} / {images.length}
-                    </div>
-                </div>
-            )}
+                    {images.length > 1 && (
+                        <div className="flex items-center justify-center gap-4 text-sm">
+                            <Button variant="outline" size="icon" onClick={prevImage} aria-label="Previous image"><ChevronLeft /></Button>
+                            {currentIndex + 1} / {images.length}
+                            <Button variant="outline" size="icon" onClick={nextImage} aria-label="Next image"><ChevronRight /></Button>
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
         </>
     );
 }

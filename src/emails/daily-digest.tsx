@@ -10,7 +10,7 @@ import {
     Section,
     Text,
 } from "@react-email/components";
-import { format } from "date-fns";
+import { formatEventDate } from "@/lib/dates";
 
 /**
  * Daily digest email (Module 10 M3).
@@ -90,7 +90,7 @@ function DigestSection({ title, items }: { title: string; items: DigestItem[] })
 
 export function DailyDigest(props: DailyDigestProps) {
     const { tenantName, tenantSlug, date, recipientName, recipientEmail, baseUrl, sections } = props;
-    const dateLabel = format(date, "MMMM d, yyyy");
+    const dateLabel = formatEventDate(date);
     const total =
         sections.overdue.length +
         sections.dueSoon.length +

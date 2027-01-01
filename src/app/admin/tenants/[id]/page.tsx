@@ -1,3 +1,4 @@
+import { formatEventDate } from "@/lib/dates";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -106,7 +107,7 @@ export default async function TenantDetailPage({ params }: TenantDetailPageProps
                 <div className="rounded-lg border bg-white p-6 dark:bg-zinc-950">
                     <p className="text-sm font-medium text-zinc-500">Created</p>
                     <p className="mt-2 text-xl font-semibold">
-                        {new Date(tenant.createdAt).toLocaleDateString()}
+                        {formatEventDate(tenant.createdAt)}
                     </p>
                 </div>
             </div>
@@ -150,7 +151,7 @@ export default async function TenantDetailPage({ params }: TenantDetailPageProps
                                             )}
                                         </TableCell>
                                         <TableCell>
-                                            {new Date(user.createdAt).toLocaleDateString()}
+                                            {formatEventDate(user.createdAt)}
                                         </TableCell>
                                     </TableRow>
                                 ))

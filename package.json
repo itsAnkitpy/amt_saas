@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "seed:demo": "node --import tsx scripts/demo-lab/run.ts",
     "build": "next build",
     "postinstall": "prisma generate",
     "start": "next start",

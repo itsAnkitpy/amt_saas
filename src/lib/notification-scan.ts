@@ -1,7 +1,6 @@
-import { addDays, format } from "date-fns";
 import { db } from "@/lib/db";
-import { getTodayStart } from "@/lib/dates";
-import { MAINTENANCE_DUE_SOON_DAYS } from "@/lib/maintenance";
+import { formatCalendarDate, getTodayStart, getWarrantyRange } from "@/lib/dates";
+import { getMaintenanceDueSoonRange } from "@/lib/maintenance";
 import {
     type CreateNotificationInput,
     createNotification,
@@ -20,7 +19,6 @@ import {
 
 export const SCAN_PAGE_SIZE = 500;
 export const SCAN_MAX_PAGES = 20;
-export const WARRANTY_DAYS = 30;
 
 export type ScanResult = {
     /** Rows fetched from the source table (jobs or assets). */
@@ -34,10 +32,6 @@ export type ScanResult = {
 };
 
 const EMPTY: ScanResult = { processed: 0, created: 0, skipped: 0, failed: 0 };
-
-function formatDate(d: Date): string {
-    return format(d, "MMM d, yyyy");
-}
 
 async function recordOne(input: CreateNotificationInput): Promise<ScanResult> {
     try {
@@ -127,7 +121,7 @@ async function scanMaintenanceWindow(
                 cache,
             );
 
-            const dueLabel = formatDate(job.dueAt);
+            const dueLabel = formatCalendarDate(job.dueAt);
             const title =
                 type === "MAINTENANCE_OVERDUE"
                     ? "Maintenance overdue"
@@ -172,8 +166,7 @@ export function scanOverdueMaintenance(now: Date = new Date()): Promise<ScanResu
 }
 
 export function scanDueSoonMaintenance(now: Date = new Date()): Promise<ScanResult> {
-    const today = getTodayStart(now);
-    const horizon = addDays(today, MAINTENANCE_DUE_SOON_DAYS);
+    const { start: today, end: horizon } = getMaintenanceDueSoonRange(now);
     return scanMaintenanceWindow("MAINTENANCE_DUE_SOON", {
         gte: today,
         lte: horizon,
@@ -196,8 +189,7 @@ export async function scanExpiringWarranties(
     now: Date = new Date(),
 ): Promise<ScanResult> {
     const result: ScanResult = { ...EMPTY };
-    const today = getTodayStart(now);
-    const horizon = addDays(today, WARRANTY_DAYS);
+    const { start: today, end: horizon } = getWarrantyRange(now);
     const cache = new ScanRecipientCache();
 
     let cursor: string | undefined;
@@ -237,7 +229,7 @@ export async function scanExpiringWarranties(
                 cache,
             );
 
-            const endLabel = formatDate(asset.warrantyEnd);
+            const endLabel = formatCalendarDate(asset.warrantyEnd);
             // ISO date (YYYY-MM-DD) is the dedupe suffix so a date change re-fires.
             const dedupeSuffix = asset.warrantyEnd.toISOString().slice(0, 10);
             const body = `${asset.name}'s warranty ends on ${endLabel}.`;

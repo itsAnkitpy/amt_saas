@@ -1,3 +1,4 @@
+import { formatEventDate } from "@/lib/dates";
 import Link from "next/link";
 import { requireTenantAccess } from "@/lib/auth";
 import { FolderIcon, UsersIcon, SettingsIcon } from "lucide-react";
@@ -88,7 +89,7 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
                     <div>
                         <p className="text-sm text-zinc-500">Created</p>
                         <p className="font-medium">
-                            {new Date(tenant.createdAt).toLocaleDateString()}
+                            {formatEventDate(tenant.createdAt)}
                         </p>
                     </div>
                 </div>

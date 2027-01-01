@@ -1,3 +1,4 @@
+import { formatEventDate } from "@/lib/dates";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireTenantAccess } from "@/lib/auth";
@@ -186,7 +187,7 @@ export default async function UsersPage({ params }: UsersPageProps) {
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="text-zinc-500">
-                                        {invite.expiresAt.toLocaleDateString()}
+                                        {formatEventDate(invite.expiresAt)}
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <form

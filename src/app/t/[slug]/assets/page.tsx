@@ -12,7 +12,7 @@ import {
     PaginationPrevious
 } from "@/components/ui/pagination";
 import { PlusIcon, SearchIcon } from "lucide-react";
-import { addDays } from "date-fns";
+import { getWarrantyRange } from "@/lib/dates";
 
 interface AssetsPageProps {
     params: Promise<{ slug: string }>;
@@ -59,7 +59,7 @@ export default async function AssetsPage({ params, searchParams }: AssetsPagePro
     const currentPage = Math.max(1, parseInt(page || "1", 10));
     const skip = (currentPage - 1) * pageSize;
     const now = new Date();
-    const thirtyDaysFromNow = addDays(now, 30);
+    const { start: today, end: warrantyEnd } = getWarrantyRange(now);
     const hasFilters = Boolean(
         search || status || condition || category || warranty
     );
@@ -87,12 +87,12 @@ export default async function AssetsPage({ params, searchParams }: AssetsPagePro
         where.categoryId = category;
     }
     if (warranty === "expired") {
-        where.warrantyEnd = { lt: now };
+        where.warrantyEnd = { lt: today };
     }
     if (warranty === "expiring") {
         where.warrantyEnd = {
-            gte: now,
-            lte: thirtyDaysFromNow,
+            gte: today,
+            lte: warrantyEnd,
         };
     }
 

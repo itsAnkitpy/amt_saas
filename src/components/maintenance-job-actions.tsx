@@ -161,7 +161,7 @@ export function MaintenanceJobActions({
                 open={isCompleteDialogOpen}
                 onOpenChange={setIsCompleteDialogOpen}
             >
-                <DialogContent>
+                <DialogContent className="max-h-[90dvh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle>Complete Maintenance Job</DialogTitle>
                         <DialogDescription>

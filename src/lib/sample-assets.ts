@@ -6,7 +6,7 @@
 // Every sample asset carries BOTH markers below. "Remove sample data" deletes
 // only assets that still carry both, so a real asset is never removed by it.
 
-import { addDays, subMonths } from "date-fns";
+import { addCalendarDays, addCalendarMonths, getTodayStart } from "./dates";
 
 export const SAMPLE_TAG_PREFIX = "SAMPLE-";
 export const SAMPLE_NOTE =
@@ -183,14 +183,15 @@ export function sampleAssetTag(tagNumber: number) {
 
 /** Resolve a sample's relative dates against `now`. */
 export function sampleAssetDates(sample: SampleAsset, now: Date) {
+    const today = getTodayStart(now);
     return {
-        purchaseDate: subMonths(now, sample.purchasedMonthsAgo),
+        purchaseDate: addCalendarMonths(today, -sample.purchasedMonthsAgo),
         warrantyEnd:
             sample.warrantyEndsInDays === null
                 ? null
-                : addDays(now, sample.warrantyEndsInDays),
+                : addCalendarDays(today, sample.warrantyEndsInDays),
         firstMaintenanceDueAt: sample.maintenance
-            ? addDays(now, sample.maintenance.firstDueInDays)
+            ? addCalendarDays(today, sample.maintenance.firstDueInDays)
             : null,
     };
 }
