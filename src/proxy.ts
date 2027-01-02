@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 // Define which routes are public (no login needed)
 const isPublicRoute = createRouteMatcher([
     "/",                    // Home page
+    "/solutions/(.*)",      // Public industry landing pages
     "/privacy",             // Public legal + contact pages
     "/terms",
     "/contact",

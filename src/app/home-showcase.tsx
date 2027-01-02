@@ -4,51 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import QRCode from "react-qr-code";
-import {
-  ArrowRight, CalendarDays, Camera, Check, ChevronDown, ChevronRight, Factory,
-  FolderOpen, GraduationCap, HeartPulse, Laptop, Menu, Microscope, Settings2, Wrench,
-} from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ChevronRight, FolderOpen, Settings2, Wrench } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { AssetLaneMark } from "@/components/logo";
+import { examples, type Example } from "./industries";
 import equipment from "../../public/assetlane-equipment.webp";
 import styles from "./home.module.css";
 
-const examples = [
-  {
-    industry: "IT & Technology", icon: Laptop, name: "Design laptop", tag: "IT-0042", status: "Assigned",
-    location: "Design studio", field: "Memory", value: "32 GB", document: "Warranty card",
-    summary: "Keep hardware specifications and warranty documents with each laptop as it changes hands.",
-  },
-  {
-    industry: "Labs & Research", icon: Microscope, name: "Optical microscope", tag: "LAB-018", status: "Available",
-    location: "Imaging lab", field: "Magnification", value: "40–1000×", document: "Calibration certificate",
-    summary: "Keep calibration certificates and service history with each instrument, even when it moves between labs.",
-  },
-  {
-    industry: "Media & Creative", icon: Camera, name: "Mirrorless camera", tag: "CAM-012", status: "Maintenance",
-    location: "Studio A", field: "Sensor size", value: "Full frame", document: "Camera manual",
-    summary: "Check which cameras are available for the next shoot and who last took each one out.",
-  },
-  {
-    industry: "Healthcare", icon: HeartPulse, name: "Patient monitor", tag: "MED-032", status: "Available",
-    location: "Ward 3", field: "Service interval", value: "6 months", document: "Service report",
-    summary: "Find equipment by ward and keep service reports and recurring maintenance together.",
-  },
-  {
-    industry: "Manufacturing", icon: Factory, name: "CNC mill", tag: "MFG-105", status: "Maintenance",
-    location: "Workshop B", field: "Spindle speed", value: "8,000 rpm", document: "Maintenance manual",
-    summary: "See which machines are being serviced and keep a record of work completed and costs.",
-  },
-  {
-    industry: "Education", icon: GraduationCap, name: "Projector", tag: "EDU-021", status: "Available",
-    location: "Lecture hall", field: "Brightness", value: "4,000 lm", document: "Purchase invoice",
-    summary: "Organise shared classroom equipment by room and keep the purchase record close at hand.",
-  },
-] as const;
-
-type Example = typeof examples[number];
-const links = [["Features", "#features"], ["Solutions", "#solutions"], ["How it works", "#how-it-works"], ["FAQ", "#faq"]];
 const benefits = [
   [Settings2, "Custom categories and fields", "Track memory on a laptop and magnification on a microscope. You decide what matters for each category."],
   [Wrench, "Maintenance and warranty alerts", "Schedule recurring work and see upcoming service dates and expiring warranties on your dashboard."],
@@ -63,7 +24,6 @@ type ShowcaseProps = { signedIn: boolean; destination: string; action: string; c
 
 export function HomeShowcase({ signedIn, destination, action, children }: ShowcaseProps) {
   const [sample, setSample] = useState<Example | null>(null);
-  const solutions = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
 
   function showSample(item: Example, button: HTMLButtonElement | null) {
@@ -73,49 +33,6 @@ export function HomeShowcase({ signedIn, destination, action, children }: Showca
 
   return (
     <>
-      <header className={styles.header}>
-        <div className={styles.wrap}>
-          <Link href="/" className={styles.logo} aria-label="AssetLane home">
-            <AssetLaneMark className="size-9" />AssetLane
-          </Link>
-          <nav className={styles.links} aria-label="Main">
-            <a href="#features">Features</a>
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger ref={solutions} className="flex cursor-pointer items-center gap-1">
-                Solutions <ChevronDown size={15} />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" sideOffset={14} className="w-56 p-2">
-                {examples.map((item) => (
-                  <DropdownMenuItem key={item.tag} className="cursor-pointer py-2.5" onSelect={() => showSample(item, solutions.current)}>
-                    <item.icon /> {item.industry}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <a href="#how-it-works">How it works</a>
-            <a href="#faq">FAQ</a>
-          </nav>
-          <div className={styles.account}>
-            {!signedIn && <Link href="/sign-in" className={styles.signIn}>Sign in</Link>}
-            <Link className={styles.primary} href={destination}>
-              {signedIn ? "Dashboard" : "Get started"} <ArrowRight size={16} />
-            </Link>
-            <div className={styles.mobileMenu}>
-              <DropdownMenu modal={false}>
-                <DropdownMenuTrigger aria-label="Navigation" className="grid size-10 place-items-center">
-                  <Menu size={23} />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" sideOffset={10} className="w-52 p-2">
-                  {links.map(([label, href]) => (
-                    <DropdownMenuItem key={href} className="py-3" asChild><a href={href}>{label}</a></DropdownMenuItem>
-                  ))}
-                  {!signedIn && <DropdownMenuItem className="py-3" asChild><Link href="/sign-in">Sign in</Link></DropdownMenuItem>}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
-        </div>
-      </header>
       <main>
         <section className={styles.hero} aria-labelledby="hero-heading">
           <div className={styles.wrap}>
@@ -149,9 +66,9 @@ export function HomeShowcase({ signedIn, destination, action, children }: Showca
           <h2 id="sectors-heading">Built for teams across industries</h2>
           <div>
             {examples.map(item => (
-              <button key={item.tag} type="button" aria-haspopup="dialog" onClick={event => showSample(item, event.currentTarget)}>
+              <Link key={item.slug} href={`/solutions/${item.slug}`}>
                 <item.icon strokeWidth={1.7} /> {item.industry}
-              </button>
+              </Link>
             ))}
           </div>
         </section>
@@ -210,7 +127,7 @@ export function HomeShowcase({ signedIn, destination, action, children }: Showca
                 </div>
               ))}
             </dl>
-            <Link className={styles.primary} href={destination}>{action} <ArrowRight size={18} /></Link>
+            <Link className={styles.primary} href={`/solutions/${sample.slug}`}>Explore {sample.industry} <ArrowRight size={18} /></Link>
           </DialogContent>
         )}
       </Dialog>

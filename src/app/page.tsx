@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
-import { ArrowRight, FileSpreadsheet, Plus, ScanLine, UsersRound } from "lucide-react";
-import { AssetLaneMark } from "@/components/logo";
+import { ArrowRight, FileSpreadsheet, ScanLine, UsersRound } from "lucide-react";
+import { MarketingHeader } from "./marketing-header";
+import { MarketingFooter, Questions } from "./marketing";
 import { HomeShowcase } from "./home-showcase";
 import styles from "./home.module.css";
 
@@ -17,7 +18,7 @@ const questions = [
   ["Do I need a scanner or a mobile app?", "No. Open the scanner in AssetLane on your phone and allow camera access. You can also use a USB barcode scanner or type an asset tag or serial number."],
   ["Who can access our records?", "Each team has its own workspace. Invite people by email and choose an Admin, Manager or User role to control what each person can view and manage."],
   ["How much does AssetLane cost?", "AssetLane is free during early access. You don’t need a credit card, and we’ll give you advance notice before introducing paid plans."],
-];
+] as const;
 
 export default async function Home() {
   const { userId } = await auth();
@@ -26,6 +27,7 @@ export default async function Home() {
 
   return (
     <div className={styles.home}>
+      <MarketingHeader signedIn={!!userId} />
       <HomeShowcase signedIn={!!userId} destination={destination} action={action}>
         <section className={styles.steps} id="how-it-works" aria-labelledby="steps-heading">
           <div className={styles.wrap}>
@@ -44,20 +46,7 @@ export default async function Home() {
             </ol>
           </div>
         </section>
-        <section className={`${styles.wrap} ${styles.faq}`} id="faq" aria-labelledby="faq-heading">
-          <div>
-            <h2 id="faq-heading">Common questions</h2>
-            <Link href="/contact" className={styles.textLink}>Get in touch <ArrowRight size={17} /></Link>
-          </div>
-          <div>
-            {questions.map(([question, answer]) => (
-              <details key={question}>
-                <summary>{question}<Plus size={20} /></summary>
-                <p>{answer}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        <Questions questions={questions} />
         <section className={styles.closing} aria-labelledby="start-heading">
           <div className={styles.wrap}>
             <h2 id="start-heading">Start with your first asset.</h2>
@@ -66,16 +55,7 @@ export default async function Home() {
           </div>
         </section>
       </HomeShowcase>
-      <footer className={`${styles.wrap} ${styles.footer}`}>
-        <Link href="/" className={styles.logo}><AssetLaneMark className="size-8" />AssetLane</Link>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-3">
-          <Link href="/contact">Contact</Link>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
-          {!userId && <Link href="/sign-in">Sign in</Link>}
-        </nav>
-        <span>© {new Date().getFullYear()} AssetLane</span>
-      </footer>
+      <MarketingFooter signedIn={!!userId} />
     </div>
   );
 }
